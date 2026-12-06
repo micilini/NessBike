@@ -15,6 +15,10 @@ show speed, distance, time, and estimated calories immediately after real sensor
 events arrive. The dashboard identifies the included profile as **Default reference**.
 
 Open **Calibrate** beside the settings gear to match another bike's console.
+The calculator is pre-filled with the tested reference run: 100 pedal revolutions,
+100 accepted pulses, 0.36 km, and 8.9 console calories. These are example inputs;
+replace them with your own readings for a new calibration. Opening and saving the
+panel without editing those inputs preserves the currently loaded profile.
 The first-use tip appears when the calibration file has not yet been created;
 subsequent launches read the saved file without showing the tip again.
 

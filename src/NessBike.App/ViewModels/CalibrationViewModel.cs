@@ -45,8 +45,7 @@ public partial class CalibrationViewModel : ObservableObject
         PulsesPerRevolution = Format(calibration.Profile.EventsPerCrankRevolution);
         AutoPauseSeconds = Format(calibration.AutoPauseAfterSeconds);
         CrankMotionConfirmed = calibration.Profile.CrankMotionConfirmed;
-        ConsolePulses = ConsoleKilometres = ConsoleCalories = ConsoleRevolutions = CalculationText = "";
-        trialInputsDirty = false;
+        LoadReferenceTrial();
         ErrorText = "";
     }
 

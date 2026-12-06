@@ -67,7 +67,7 @@
                         <TextBox Text="{Binding ConsoleCalories, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Console calorie change"/>
                     </StackPanel>
                 </Grid>
-                <TextBlock Text="Example: 100 turns in each run, 100 pulses, 0.36 km and 8.9 console calories." TextWrapping="Wrap" Style="{StaticResource FieldLabel}" Margin="0,0,0,10"/>
+                <TextBlock Text="The tested bike's reference run is pre-filled. Replace these example measurements with your own readings to calculate a new profile." TextWrapping="Wrap" Style="{StaticResource FieldLabel}" Margin="0,0,0,10"/>
                 <Button Content="Calculate factors" Command="{Binding CalculateFactorsCommand}" Style="{StaticResource PanelButton}"/>
                 <TextBlock Text="{Binding CalculationText}" TextWrapping="Wrap" Foreground="{StaticResource PanelAccent}" FontSize="12" Margin="0,8,0,12"/>
                 <Expander Header="Reference factors" IsExpanded="False" Margin="0,8,0,14">

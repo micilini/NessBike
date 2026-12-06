@@ -142,6 +142,8 @@ Updating NessBike does not require reinstalling the Arduino program. Replace the
 
 Select **Calibrate** next to the settings gear. The panel includes a pulse counter for your sensor run, a calculator, and editable reference factors.
 
+The calculator opens with the tested bike's reference run already filled in: **100 pedal revolutions, 100 pulses, 0.36 km, and 8.9 console calories**. Replace those example readings when measuring another bike. Opening and saving the panel without changing the example inputs preserves your current calibration profile.
+
 1. Use the Arduino and the original console in **separate runs**, with the same counted number of complete pedal revolutions in each run.
 2. Record the accepted pulse count from the sensor run and the console's distance change in kilometres. Optionally record its calorie change. Use changes in the readings, not the lifetime odometer.
 3. Enter **Pedal revolutions**, **Accepted pulses**, **Console distance change**, and optional **Console calories**. Select **Calculate factors**, then **Save and apply**. Saving can also calculate pending console inputs directly.

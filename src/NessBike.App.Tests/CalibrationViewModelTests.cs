@@ -6,6 +6,50 @@ namespace NessBike.App.Tests;
 public sealed class CalibrationViewModelTests
 {
     [Fact]
+    public void OpeningTheEditorPrefillsTheTestedBikeReferenceRun()
+    {
+        var model = CreateModel();
+        Assert.Equal("100", model.ConsoleRevolutions);
+        Assert.Equal("100", model.ConsolePulses);
+        Assert.Equal("0.36", model.ConsoleKilometres);
+        Assert.Equal("8.9", model.ConsoleCalories);
+    }
+
+    [Fact]
+    public async Task SavingUntouchedExampleInputsPreservesAnExistingCustomProfile()
+    {
+        var custom = CalibrationStore.CreateDefault() with
+        {
+            Profile = CalibrationStore.CreateDefault().Profile with { Name = "My custom bike", MetresPerEvent = 4.2 },
+            IsDefault = false
+        };
+        StoredBikeCalibration? saved = null;
+        var model = new CalibrationViewModel(custom, value => { saved = value; return Task.CompletedTask; });
+        await model.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(custom, saved);
+    }
+
+    [Fact]
+    public void CalculatingAnUntouchedExampleKeepsTheDefaultProfileAndItsProvenance()
+    {
+        var model = CreateModel();
+        model.CalculateFactorsCommand.Execute(null);
+        Assert.Equal(CalibrationStore.CreateDefault(), model.BuildProfile());
+    }
+
+    [Fact]
+    public void RecalculatingEditedMeasurementsPreservesTheirEvidence()
+    {
+        var model = CreateModel();
+        model.ConsolePulses = "200";
+        model.CalculateFactorsCommand.Execute(null);
+        var first = model.BuildProfile();
+        model.CalculateFactorsCommand.Execute(null);
+        Assert.Equal(first.Profile.Evidence, model.BuildProfile().Profile.Evidence);
+        Assert.Equal(first.Method, model.BuildProfile().Method);
+    }
+
+    [Fact]
     public async Task SavingAcceptsDecimalCommasAndMarksEditedFactorsAsCustom()
     {
         StoredBikeCalibration? saved = null;
@@ -62,6 +106,7 @@ public sealed class CalibrationViewModelTests
         var model = CreateModel();
         model.ConsoleRevolutions = model.ConsolePulses = "100";
         model.ConsoleKilometres = "0.36";
+        model.ConsoleCalories = "";
         model.CalculateFactorsCommand.Execute(null);
         Assert.Null(model.BuildProfile().Profile.KilocaloriesPerEvent);
     }
@@ -108,6 +153,10 @@ public sealed class CalibrationViewModelTests
         await model.RestoreDefaultsCommand.ExecuteAsync(null);
         Assert.Equal(1, confirmations);
         Assert.Equal(CalibrationStore.CreateDefault(), saved);
+        Assert.Equal("100", model.ConsoleRevolutions);
+        Assert.Equal("100", model.ConsolePulses);
+        Assert.Equal("0.36", model.ConsoleKilometres);
+        Assert.Equal("8.9", model.ConsoleCalories);
     }
 
     [Fact]
@@ -130,11 +179,12 @@ public sealed class CalibrationViewModelTests
     public void EditingCalculatedFactorsDoesNotKeepOutdatedMeasurementEvidence()
     {
         var model = CreateModel();
-        model.ConsolePulses = model.ConsoleRevolutions = "100";
+        model.ConsoleRevolutions = "100";
+        model.ConsolePulses = "200";
         model.ConsoleKilometres = "0.36";
         model.CalculateFactorsCommand.Execute(null);
         model.MetresPerPulse = "4";
-        Assert.DoesNotContain("100 accepted pulses", model.BuildProfile().Profile.Evidence);
+        Assert.DoesNotContain("200 accepted pulses", model.BuildProfile().Profile.Evidence);
     }
 
     private static CalibrationViewModel CreateModel() => new(CalibrationStore.CreateDefault(), _ => Task.CompletedTask);
