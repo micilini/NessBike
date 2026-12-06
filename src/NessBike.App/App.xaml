@@ -1,0 +1,7 @@
+﻿<Application x:Class="NessBike.App.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+<Application.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>
+<md:BundledTheme BaseTheme="Dark" PrimaryColor="Cyan" SecondaryColor="Teal"/>
+<ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml"/>
+<ResourceDictionary Source="Themes/Dashboard.xaml"/>
+</ResourceDictionary.MergedDictionaries></ResourceDictionary></Application.Resources>
+</Application>

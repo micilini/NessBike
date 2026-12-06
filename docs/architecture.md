@@ -1,0 +1,104 @@
+# Architecture
+
+NessBike is a Windows desktop application with a separate Arduino sensor program.
+The Arduino reports contact events; the .NET application owns calibration,
+workout state, presentation, and local storage.
+
+The supported input is a bike's passive reed-switch rotation sensor with a male
+3.5 mm (P2) plug, connected through the documented Arduino circuit. Verify the
+sensor contacts and calibrate each bike independently; the connector alone does
+not establish electrical compatibility or scale factors.
+
+## Components
+
+| Component | Responsibility |
+|---|---|
+| [NessBike.Core](../src/NessBike.Core) | Framework-independent .NET 10 models, USB protocol parsing, counter validation, calibration, and workout calculations |
+| [NessBike.App](../src/NessBike.App) | .NET 10 WPF interface, MVVM commands, USB discovery, serial I/O, animation, and file storage |
+| [NessBike.Tests](../src/NessBike.Tests) | xUnit coverage of Core behavior without a Windows UI or physical device |
+| [Arduino setup](../arduino-setup/README.md) | Independent C++ sensor program, board installation, wiring, and Arduino-specific checks |
+
+Core has no dependency on WPF, NAudio, or `System.IO.Ports`. The application
+composes its dependencies through constructors. No server or database is needed
+for a workout.
+
+## Data flow
+
+```text
+Passive contact -> Arduino D2 -> USB serial -> validated sensor samples
+    -> calibrated workout -> telemetry snapshot -> dashboard and session file
+```
+
+The Arduino uses an internal pull-up and counts accepted falling edges. Its
+interrupt handler updates counters and timestamps; the main loop publishes atomic
+snapshots. It does not calculate distance, speed, or calories. See the
+[USB protocol](usb-protocol.md) for the message contract.
+
+The Windows application discovers eligible USB serial devices and verifies the
+running program through its exact identity, a fresh challenge, and ordered samples.
+A hardware identifier alone never establishes a NessBike connection.
+
+One background worker owns the serial port. A bounded queue holds up to 64 samples
+for a single workout consumer on the UI thread. Queue overflow is a data gap and
+interrupts the workout instead of silently losing events.
+
+## Workout calculations
+
+`SensorWorkoutSession` maps wrapping device counters and pulse timestamps onto a
+monotonic host timebase. `WorkoutSession` handles start, pause, resume, reset,
+finish, and acquisition failure. A confirmed device counter boundary separates
+motion before and after a workout command.
+
+With a valid calibration profile, USB discovery automatically arms a `Ready`
+workout using the first confirmed sample after recognition. That sample establishes
+the baseline; existing board counts do not become workout events. The workout
+waits for motion with zero elapsed time. The first valid pulse after the baseline
+starts the workout clock and event totals without a Start button.
+
+Reset clears the workout and rearms it from a confirmed baseline, waiting for new
+motion. Automatic pause resumes on the next valid pulse. Manual pause remains in
+effect until an explicit Resume; neither incoming pulses nor automatic arming
+override it. An acquisition failure also requires an explicit resume after
+reconnection.
+
+Distance and estimated calories come exclusively from accepted event counts.
+Speed comes from device event periods, independently of USB delivery intervals.
+When a report contains several events, all increments are preserved and the
+available interval supplies a mean period; individual event times are not invented.
+
+Motion estimates age only through confirmed acquisition time. Automatic pause
+closes the active segment at the last event plus the configured inactivity
+tolerance. Manual pause takes priority, and capture failure freezes metrics,
+marks a gap, and requires an explicit resume.
+
+The calibration profile remains fixed for the workout. Missing factors leave the
+corresponding metrics unavailable. Cadence additionally requires confirmation
+that the measured rotation corresponds to crank motion. See
+[calibration](calibration.md) for formulas and an example profile.
+
+## Presentation and source isolation
+
+The dashboard refreshes at 10 Hz. The speed number and needle share a 700 ms
+animation; distance and calories interpolate toward acquired totals over 320 ms.
+Animation never feeds back into counts, stored totals, average speed, or maximum
+speed.
+
+Demonstration mode uses a separate synthetic profile and is visibly labeled as
+simulation. It closes the USB reader before presenting simulated motion. Audio
+diagnostics are explicit operations isolated from USB workouts; opening the app
+does not start a microphone stream or substitute microphone noise for sensor data.
+
+## Local storage
+
+Files are stored under `%LOCALAPPDATA%\NessBike`:
+
+| Location | Contents |
+|---|---|
+| `calibration.json` | Profile, signal definition, measurement metadata, and inactivity tolerance |
+| `sessions` | Completed workout JSON files with the applied profile, source, totals, timestamps, and gap status |
+| `usb-captures` | Raw serial messages, workout command boundaries, and connection summaries |
+| `captures` | Explicitly requested audio diagnostic recordings and reports |
+
+Raw connection logs describe acquisition; a saved workout contains its own applied
+calibration. A connection failure never fills in missed events or silently resumes
+the workout. No workout data is uploaded by the application.

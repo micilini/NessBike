@@ -1,0 +1,133 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NessBike.App.Infrastructure.Arduino;
+
+namespace NessBike.App.ViewModels;
+
+/// <summary>Automatically discovers our firmware and presents a local pulse counter for validation.</summary>
+public partial class UsbSensorViewModel : ObservableObject
+{
+    private readonly ArduinoConnection connection;
+    private readonly DispatcherTimer timer;
+    private bool automatic, discovering, closed;
+    private string? lastCandidates;
+    private double nextDiscovery;
+    private long offset, previousPulses;
+    private double lastMovement = double.NegativeInfinity;
+    private bool sampleDeliveryPaused;
+    public event Action<ArduinoReading>? SampleReceived;
+    public event Action? SamplesLost;
+    public event Action? ConnectionLost;
+    [ObservableProperty] private bool isConnected;
+    [ObservableProperty] private bool isConnecting;
+    [ObservableProperty] private bool hasReading;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PulseText))] private long pulseCount;
+    [ObservableProperty] private string statusText = "Waiting for Arduino over USB";
+
+    public string PulseText => PulseCount.ToString("N0", CultureInfo.GetCultureInfo("en-US")) + " pulses";
+    public ArduinoReading Reading => connection.Latest;
+    private static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
+    public UsbSensorViewModel(ArduinoConnection connection)
+    {
+        this.connection = connection;
+        timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        timer.Tick += async (_, _) =>
+        {
+            Refresh();
+            if (!automatic || IsConnected || IsConnecting || discovering || Now < nextDiscovery) return;
+            nextDiscovery = Now + 2;
+            await DiscoverAsync(false);
+        };
+    }
+
+    /// <summary>Starts discovery without a port selection. An unchanged rejected device is not probed repeatedly.</summary>
+    public async Task StartAsync(string? evidenceRoot = null)
+    {
+        if (closed) return;
+        automatic = true;
+        timer.Start();
+        await DiscoverAsync(true, evidenceRoot);
+    }
+
+    private async Task DiscoverAsync(bool force, string? evidenceRoot = null)
+    {
+        if (closed || discovering || IsConnecting || IsConnected) return;
+        discovering = true;
+        try
+        {
+            string[] candidates = await Task.Run(ArduinoDiscovery.FindCandidates);
+            if (closed || !automatic) return;
+            string key = string.Join('|', candidates);
+            if (!force && key == lastCandidates) return;
+            lastCandidates = key;
+            if (candidates.Length == 0) { StatusText = "Waiting for Arduino over USB"; return; }
+
+            IsConnecting = true;
+            StatusText = "Reconhecendo sua bike…";
+            HasReading = false;
+            offset = previousPulses = PulseCount = 0;
+            lastMovement = double.NegativeInfinity;
+            await connection.ConnectAsync(candidates, evidenceRoot);
+            Refresh();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException or ArgumentException)
+        { StatusText = "Could not detect the bike. Check USB and try again."; }
+        catch (OperationCanceledException) { StatusText = "Reading stopped"; }
+        finally { IsConnecting = false; discovering = false; }
+    }
+
+    public void Refresh()
+    {
+        if (!sampleDeliveryPaused)
+        {
+            var batch = connection.DrainSamples();
+            if (batch.HasGap) SamplesLost?.Invoke();
+            foreach (var frame in batch.Frames) SampleReceived?.Invoke(frame);
+        }
+        var reading = connection.Latest;
+        bool wasConnected = IsConnected;
+        IsConnected = reading.IsConnected;
+        if (wasConnected && !IsConnected) ConnectionLost?.Invoke();
+        if (reading.Sample is not null)
+        {
+            HasReading = true;
+            if (reading.Pulses > previousPulses) lastMovement = Now;
+            previousPulses = reading.Pulses;
+            PulseCount = Math.Max(0, reading.Pulses - offset);
+        }
+        if (IsConnected)
+            StatusText = Now - lastMovement < 3 ? "Receiving bike pulses" : "Bike conectada · aguardando movimento";
+        else if (reading.Error is not null && !IsConnecting)
+            StatusText = "Reading interrupted. Check USB and reconnect the bike.";
+    }
+
+    /// <summary>Resets only the received counter on screen; the firmware and its evidence are untouched.</summary>
+    public void ResetCounter()
+    {
+        offset = connection.Latest.Pulses;
+        connection.RecordCounterReset(offset);
+        PulseCount = 0;
+    }
+
+    public async Task StopAsync()
+    {
+        automatic = false;
+        timer.Stop();
+        await connection.DisconnectAsync();
+        Refresh();
+        StatusText = "Reading stopped";
+    }
+
+    public async Task CloseAsync() { closed = true; await StopAsync(); }
+
+    public void SuspendSampleDelivery() => sampleDeliveryPaused = true;
+    public void ResumeSampleDelivery() { sampleDeliveryPaused = false; Refresh(); }
+    public ArduinoFrameBatch TakePendingSamples() => connection.DrainSamples();
+    public Task<ArduinoReading> GetFreshBaselineAsync() => connection.GetFreshBaselineAsync();
+    public void RecordWorkoutAction(string action, double now) => connection.RecordWorkoutAction(action, now);
+}

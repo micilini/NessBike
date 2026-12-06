@@ -1,0 +1,126 @@
+<Window x:Class="NessBike.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:NessBike.App.Controls"
+        xmlns:views="clr-namespace:NessBike.App.Views"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="NessBike" Icon="Assets/nessbike.ico" Width="1020" Height="820" MinWidth="680" MinHeight="520"
+        Background="#10171E" Foreground="#F4F6F8" FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen">
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseSettingsCommand}"/>
+    </Window.InputBindings>
+    <Grid>
+        <Grid Margin="32,20,32,16">
+            <Grid.Style><Style TargetType="Grid"><Style.Triggers>
+                <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+            </Style.Triggers></Style></Grid.Style>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="108"/>
+                <RowDefinition Height="94"/>
+                <RowDefinition Height="22"/>
+            </Grid.RowDefinitions>
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="Assets/nessbike-icon.png" Width="27" Height="27" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="nessbike" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button DockPanel.Dock="Right" Command="{Binding ToggleSettingsCommand}" Style="{StaticResource PanelButton}"
+                        Padding="12,9" ToolTip="Settings and diagnostics" AutomationProperties.Name="Open settings">
+                    <md:PackIcon Kind="CogOutline" Width="21" Height="21"/>
+                </Button>
+                <Border DockPanel.Dock="Right" Background="#1C2832" CornerRadius="14" Padding="12,6" Margin="0,0,14,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SourceBadge}" FontSize="10" FontWeight="SemiBold" Foreground="#E1B48F"/>
+                </Border>
+            </DockPanel>
+            <Grid Grid.Row="1">
+                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <controls:Speedometer x:Name="Gauge" Speed="{Binding SpeedKmh}" Caption="{Binding GaugeCaption}"
+                                      AutomationProperties.Name="Speedometer in kilometres per hour"/>
+                <TextBlock x:Name="SensorCounterLabel" Grid.Row="1" Text="{Binding Sensor.PulseText}" FontSize="25" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,0,0,14" Foreground="{StaticResource PanelAccent}"
+                           Visibility="{Binding ShowPulseCounter, Converter={StaticResource BoolVisibility}}"
+                           AutomationProperties.Name="Received sensor pulse count"/>
+            </Grid>
+            <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,4">
+                <Border Style="{StaticResource MetricCard}" Margin="0,0,8,0"><StackPanel>
+                    <TextBlock Text="DISTANCE" Style="{StaticResource MetricLabel}"/>
+                    <DockPanel LastChildFill="False"><controls:AnimatedMetricText AutomationProperties.AutomationId="WorkoutDistance" Value="{Binding DistanceValue}" NumberFormat="0.000" ShouldAnimate="{Binding AnimateMetrics}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="km" VerticalAlignment="Bottom" Margin="8,0,0,5" Foreground="{StaticResource PanelMuted}"/></DockPanel>
+                    <TextBlock Text="{Binding MetricHint}" Foreground="{StaticResource PanelMuted}" FontSize="10"/>
+                </StackPanel></Border>
+                <Border Style="{StaticResource MetricCard}" Margin="4,0,4,0"><StackPanel>
+                    <TextBlock Text="WORKOUT TIME" Style="{StaticResource MetricLabel}"/>
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Height="37">
+                        <TextBlock AutomationProperties.AutomationId="WorkoutTime" Text="{Binding ElapsedText}" Style="{StaticResource MetricValue}"/>
+                    </Viewbox>
+                    <TextBlock Text="{Binding TimeHint}" Foreground="{StaticResource PanelMuted}" FontSize="10"/>
+                </StackPanel></Border>
+                <Border Style="{StaticResource MetricCard}" Margin="8,0,0,0"><StackPanel>
+                    <TextBlock Text="ESTIMATED CALORIES" Style="{StaticResource MetricLabel}"/>
+                    <DockPanel LastChildFill="False"><controls:AnimatedMetricText AutomationProperties.AutomationId="WorkoutCalories" Value="{Binding CaloriesValue}" NumberFormat="0.00" ShouldAnimate="{Binding AnimateMetrics}" Style="{StaticResource MetricValue}"/>
+                        <TextBlock Text="kcal" VerticalAlignment="Bottom" Margin="8,0,0,5" Foreground="{StaticResource PanelMuted}"/></DockPanel>
+                    <TextBlock Text="{Binding CaloriesHint}" Foreground="{StaticResource PanelMuted}" FontSize="10"/>
+                </StackPanel></Border>
+            </UniformGrid>
+            <StackPanel Grid.Row="3" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button AutomationProperties.AutomationId="WorkoutPrimary" Command="{Binding PrimaryActionCommand}" Style="{StaticResource PrimaryPanelButton}" MinWidth="195" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal"><md:PackIcon Kind="{Binding PrimaryIcon}" Width="20" Height="20" Margin="0,0,9,0"/>
+                            <TextBlock Text="{Binding PrimaryActionText}" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
+                    <Button AutomationProperties.AutomationId="WorkoutReset" Content="{Binding ResetLabel}" Command="{Binding ResetCommand}" Style="{StaticResource PanelButton}" MinWidth="95"
+                            Visibility="{Binding ShowReset, Converter={StaticResource BoolVisibility}}"/>
+                </StackPanel>
+                <TextBlock AutomationProperties.AutomationId="WorkoutStatus" Text="{Binding StatusText}" HorizontalAlignment="Center" Foreground="{StaticResource PanelMuted}" FontSize="12" Margin="0,12,0,0"/>
+            </StackPanel>
+            <TextBlock Grid.Row="4" Text="{Binding FooterText}" HorizontalAlignment="Center" FontSize="10" Foreground="#7F929F"/>
+        </Grid>
+        <Grid x:Name="SettingsOverlay" Visibility="{Binding IsSettingsOpen, Converter={StaticResource BoolVisibility}}" KeyboardNavigation.TabNavigation="Cycle">
+            <Button Command="{Binding CloseSettingsCommand}" Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Background="#B8000000" BorderThickness="0"
+                    AutomationProperties.Name="Close settings">
+                <Button.Template><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}"/></ControlTemplate></Button.Template>
+            </Button>
+            <Border Width="410" HorizontalAlignment="Right" Margin="12" CornerRadius="20" Background="#18222C" BorderBrush="#344450" BorderThickness="1" Padding="24">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <DockPanel><Button DockPanel.Dock="Right" Command="{Binding ToggleSettingsCommand}" Style="{StaticResource PanelButton}"
+                                       Padding="8" AutomationProperties.Name="Close settings panel">
+                        <md:PackIcon Kind="Close" Width="20" Height="20"/>
+                    </Button><TextBlock Text="Settings" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <Border CornerRadius="12" Background="#22323B" Padding="16" Margin="0,0,0,18"><StackPanel>
+                                <TextBlock Text="Your bike over USB" FontWeight="SemiBold" FontSize="15"/>
+                                <TextBlock Text="Connect your Arduino. NessBike detects the sensor automatically, with no port selection."
+                                           TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource PanelMuted}" Margin="0,6,0,0"/>
+                            </StackPanel></Border>
+                            <StackPanel Margin="0,0,0,18" Visibility="{Binding HasCalibration, Converter={StaticResource BoolVisibility}}">
+                                <TextBlock Text="{Binding CalibrationText}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource PanelMuted}" Margin="0,0,0,10"/>
+                                <Button Content="Finish and save workout" Command="{Binding FinishWorkoutCommand}" Style="{StaticResource PanelButton}"/>
+                                <Button Content="Open saved workouts" Command="{Binding OpenWorkoutsCommand}" Style="{StaticResource PanelButton}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <Border CornerRadius="12" Background="#22323B" Padding="16" Margin="0,0,0,18"><StackPanel>
+                                <TextBlock Text="Explore the dashboard" FontWeight="SemiBold" FontSize="15"/>
+                                <TextBlock Text="Try the speedometer with simulated data." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource PanelMuted}" Margin="0,6,0,12"/>
+                                <Button Content="View demo" Command="{Binding ShowPreviewCommand}" Style="{StaticResource PanelButton}"/>
+                                <Button Content="Use my bike" Command="{Binding UseBikeCommand}" Style="{StaticResource PanelButton}" Margin="0,8,0,0"
+                                        Visibility="{Binding IsPreview, Converter={StaticResource BoolVisibility}}"/>
+                            </StackPanel></Border>
+                            <Expander Header="Audio diagnostics" Margin="0,12,0,0">
+                            <views:DiagnosticPanel DataContext="{Binding Diagnostics}">
+                                <views:DiagnosticPanel.Style><Style TargetType="views:DiagnosticPanel"><Setter Property="IsEnabled" Value="True"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding DataContext.IsPreview, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
+                                </Style></views:DiagnosticPanel.Style>
+                            </views:DiagnosticPanel>
+                            </Expander>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,14 @@
+﻿{
+  "Profile": {
+    "Name": "Example console reference",
+    "Evidence": "Example only, derived from real measurements on one passive-contact exercise bike: 1 accepted pulse per crank revolution, checked using the left pedal as the reference. Separate original-console measurements over 100 crank revolutions indicated 0.36 km and 8.9 CAL. Console resolutions: 0.01 km and 0.1 CAL. A preceding warm-up revolution remained below the display resolution. Recalibrate every bike independently. Console reference only; no power or metabolic energy measurement.",
+    "MetresPerEvent": 3.6,
+    "KilocaloriesPerEvent": 0.089,
+    "EventsPerCrankRevolution": 1,
+    "CrankMotionConfirmed": true
+  },
+  "AutoPauseAfterSeconds": 8,
+  "SignalDefinition": "D2/INPUT_PULLUP/FALLING/open>=5000us/fallGap>=5000us",
+  "MeasuredAtUtc": "2026-12-06T05:28:40.5709779Z",
+  "Method": "Example calibration from separate sensor and original-console measurements normalized by counted crank revolutions at different rates; lifetime odometer excluded. Display quantization limits precision. Replace these factors with measurements from the intended bike."
+}
