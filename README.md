@@ -29,6 +29,7 @@ An Arduino adapter reads the bike's contact closures and sends them over USB. Ne
 ## Highlights
 
 - **Connect and pedal:** NessBike finds the adapter, verifies its program, and starts the workout on the first new pulse. No Start button or COM-port selection is required.
+- **Single instance:** opening NessBike again keeps the existing application running without opening another window or USB connection.
 - **Smooth speedometer:** the speed number and needle share one animated value, with device timestamps driving the calculation.
 - **Calibrated metrics:** distance and estimated calories use explicit factors for your bike, with unavailable metrics left unscaled.
 - **Automatic pause:** inactivity pauses the workout clock; new motion resumes it without adding the stopped interval.

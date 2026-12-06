@@ -8,10 +8,14 @@ using NAudio.CoreAudioApi;
 using NessBike.App.Infrastructure.Arduino;
 using NessBike.App.Infrastructure.Storage;
 using System.Globalization;
+using System.Threading;
 using System.Windows.Markup;
 namespace NessBike.App;
 public partial class App : Application
 {
+    private readonly Mutex instanceMutex = new(initiallyOwned: false, name: @"Local\MICILINI.NessBike");
+    private bool ownsInstanceMutex;
+
     public App()
     {
         var culture = CultureInfo.GetCultureInfo("en-US");
@@ -25,6 +29,21 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        try
+        {
+            ownsInstanceMutex = instanceMutex.WaitOne(0);
+        }
+        catch (AbandonedMutexException)
+        {
+            // WaitOne grants ownership when the previous owner terminated unexpectedly.
+            ownsInstanceMutex = true;
+        }
+        if (!ownsInstanceMutex)
+        {
+            Shutdown(0);
+            return;
+        }
+
         base.OnStartup(e);
         if (e.Args.Length == 2 && e.Args[0] is "--inventory" or "--inventory-all")
         {
@@ -80,6 +99,24 @@ public partial class App : Application
                 await File.WriteAllTextAsync(Path.Combine(e.Args[1], "failure.txt"), ex.ToString());
                 Shutdown(1);
             }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try
+        {
+            if (ownsInstanceMutex)
+            {
+                instanceMutex.ReleaseMutex();
+                ownsInstanceMutex = false;
+            }
+        }
+        finally
+        {
+            instanceMutex.Dispose();
+            base.OnExit(e);
         }
     }
 }

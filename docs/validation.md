@@ -45,6 +45,26 @@ rendering. It writes screenshots and JSON results. It enumerates audio endpoints
 but does not open a real microphone or USB sensor. A graphical Windows session
 with audio endpoints is required.
 
+## Single-instance startup
+
+NessBike uses the named mutex `Local\MICILINI.NessBike` to allow one instance per
+Windows session. The name stays the same across executable locations and versions.
+The mutex is acquired before startup events, diagnostics, calibration loading, or
+USB discovery, and is released on exit. An abandoned mutex can be acquired after an
+unexpected termination.
+
+Verify on Windows:
+
+1. Open NessBike, then launch it again. The second process must exit successfully
+   without creating another dashboard or USB connection.
+2. Launch a copy from another folder while the first remains open. It must also exit.
+3. Close the first instance and open it again. The dashboard must open normally.
+4. With no active workout, terminate the verification instance and launch it again.
+   The application must not remain locked after that process exits unexpectedly.
+
+Diagnostic command-line modes use the same mutex. Close the running application
+before starting a diagnostic check; a rejected second process produces no report.
+
 ## Real USB check
 
 Install the sensor program and verify the circuit using
