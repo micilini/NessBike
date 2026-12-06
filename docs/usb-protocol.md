@@ -23,7 +23,13 @@ or Arduino vendor IDs `VID_2341` and `VID_2A03`. These identifiers select candid
 the firmware handshake confirms NessBike. Other USB bridges are not automatically
 included by the current discovery filter.
 
-The host opens one candidate with DTR enabled, allows the board to boot, clears
+While disconnected, the application scans every two seconds and retries even when
+the eligible COM port list has not changed. This allows a temporarily unavailable
+port to recover while Windows finishes preparing its driver. Discovery attempts do
+not overlap. The Windows driver must expose a usable serial port before the app
+can recognize it; installing a driver for the first time can add time outside the app.
+
+The host opens one candidate with DTR enabled, allows 1.8 seconds for the board to boot, clears
 buffered input, and sends a fresh `PING` challenge followed by `INFO`. Recognition
 requires the matching PONG, exact INFO identity, and at least three ordered valid
 SAMPLE messages. This identifies the protocol; it is not cryptographic authentication.

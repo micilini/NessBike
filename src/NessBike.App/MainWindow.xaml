@@ -8,12 +8,12 @@
         Background="#10171E" Foreground="#F4F6F8" FontFamily="Segoe UI"
         WindowStartupLocation="CenterScreen">
     <Window.InputBindings>
-        <KeyBinding Key="Escape" Command="{Binding CloseSettingsCommand}"/>
+        <KeyBinding Key="Escape" Command="{Binding ClosePanelsCommand}"/>
     </Window.InputBindings>
     <Grid>
         <Grid Margin="32,20,32,16">
             <Grid.Style><Style TargetType="Grid"><Style.Triggers>
-                <DataTrigger Binding="{Binding IsSettingsOpen}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                <DataTrigger Binding="{Binding IsPanelOpen}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
             </Style.Triggers></Style></Grid.Style>
             <Grid.RowDefinitions>
                 <RowDefinition Height="52"/>
@@ -28,8 +28,13 @@
                     <TextBlock Text="nessbike" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </StackPanel>
                 <Button DockPanel.Dock="Right" Command="{Binding ToggleSettingsCommand}" Style="{StaticResource PanelButton}"
-                        Padding="12,9" ToolTip="Settings and diagnostics" AutomationProperties.Name="Open settings">
+                        Padding="12,9" ToolTip="Settings" AutomationProperties.Name="Open settings">
                     <md:PackIcon Kind="CogOutline" Width="21" Height="21"/>
+                </Button>
+                <Button x:Name="CalibrationButton" DockPanel.Dock="Right" Command="{Binding OpenCalibrationCommand}" Style="{StaticResource PanelButton}"
+                        Padding="12,9" Margin="0,0,8,0" ToolTip="Calibrate your bike" AutomationProperties.Name="Open calibration">
+                    <StackPanel Orientation="Horizontal"><md:PackIcon Kind="Tune" Width="21" Height="21"/>
+                        <TextBlock Text="Calibrate" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
                 </Button>
                 <Border DockPanel.Dock="Right" Background="#1C2832" CornerRadius="14" Padding="12,6" Margin="0,0,14,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding SourceBadge}" FontSize="10" FontWeight="SemiBold" Foreground="#E1B48F"/>
@@ -78,6 +83,19 @@
             </StackPanel>
             <TextBlock Grid.Row="4" Text="{Binding FooterText}" HorizontalAlignment="Center" FontSize="10" Foreground="#7F929F"/>
         </Grid>
+        <Border x:Name="CalibrationTip" HorizontalAlignment="Right" VerticalAlignment="Top" Width="340" Margin="16,84,88,0"
+                Padding="18" CornerRadius="14" Background="#24333E" BorderBrush="{StaticResource PanelAccent}" BorderThickness="1"
+                Visibility="{Binding ShowCalibrationTip, Converter={StaticResource BoolVisibility}}">
+            <StackPanel>
+                <TextBlock Text="Ready for your first ride" FontSize="17" FontWeight="SemiBold"/>
+                <TextBlock Text="A default profile is already included. Use Calibrate beside Settings to match the distance and calorie estimates to your bike."
+                           TextWrapping="Wrap" FontSize="12" Foreground="#C6D3DD" Margin="0,8,0,14"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Calibrate my bike" Command="{Binding OpenCalibrationCommand}" Style="{StaticResource PrimaryPanelButton}" Padding="12,9" FontSize="12"/>
+                    <Button Content="Got it" Command="{Binding DismissCalibrationTipCommand}" Style="{StaticResource PanelButton}" Padding="12,9" Margin="8,0,0,0" FontSize="12"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
         <Grid x:Name="SettingsOverlay" Visibility="{Binding IsSettingsOpen, Converter={StaticResource BoolVisibility}}" KeyboardNavigation.TabNavigation="Cycle">
             <Button Command="{Binding CloseSettingsCommand}" Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     Background="#B8000000" BorderThickness="0"
@@ -95,13 +113,14 @@
                         <StackPanel>
                             <Border CornerRadius="12" Background="#22323B" Padding="16" Margin="0,0,0,18"><StackPanel>
                                 <TextBlock Text="Your bike over USB" FontWeight="SemiBold" FontSize="15"/>
-                                <TextBlock Text="Connect your Arduino. NessBike detects the sensor automatically, with no port selection."
+                                <TextBlock Text="Connect your Arduino. NessBike checks for your bike every two seconds and retries automatically, with no port selection."
                                            TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource PanelMuted}" Margin="0,6,0,0"/>
                             </StackPanel></Border>
                             <StackPanel Margin="0,0,0,18" Visibility="{Binding HasCalibration, Converter={StaticResource BoolVisibility}}">
                                 <TextBlock Text="{Binding CalibrationText}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource PanelMuted}" Margin="0,0,0,10"/>
                                 <Button Content="Finish and save workout" Command="{Binding FinishWorkoutCommand}" Style="{StaticResource PanelButton}"/>
                                 <Button Content="Open saved workouts" Command="{Binding OpenWorkoutsCommand}" Style="{StaticResource PanelButton}" Margin="0,8,0,0"/>
+                                <Button Content="Calibrate my bike" Command="{Binding OpenCalibrationCommand}" Style="{StaticResource PanelButton}" Margin="0,8,0,0"/>
                             </StackPanel>
                             <Border CornerRadius="12" Background="#22323B" Padding="16" Margin="0,0,0,18"><StackPanel>
                                 <TextBlock Text="Explore the dashboard" FontWeight="SemiBold" FontSize="15"/>
@@ -110,15 +129,26 @@
                                 <Button Content="Use my bike" Command="{Binding UseBikeCommand}" Style="{StaticResource PanelButton}" Margin="0,8,0,0"
                                         Visibility="{Binding IsPreview, Converter={StaticResource BoolVisibility}}"/>
                             </StackPanel></Border>
-                            <Expander Header="Audio diagnostics" Margin="0,12,0,0">
-                            <views:DiagnosticPanel DataContext="{Binding Diagnostics}">
-                                <views:DiagnosticPanel.Style><Style TargetType="views:DiagnosticPanel"><Setter Property="IsEnabled" Value="True"/>
-                                    <Style.Triggers><DataTrigger Binding="{Binding DataContext.IsPreview, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
-                                </Style></views:DiagnosticPanel.Style>
-                            </views:DiagnosticPanel>
-                            </Expander>
                         </StackPanel>
                     </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+        <Grid x:Name="CalibrationOverlay" Visibility="{Binding IsCalibrationOpen, Converter={StaticResource BoolVisibility}}" KeyboardNavigation.TabNavigation="Cycle">
+            <Button Command="{Binding ClosePanelsCommand}" Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Background="#B8000000" BorderThickness="0" AutomationProperties.Name="Close calibration">
+                <Button.Template><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}"/></ControlTemplate></Button.Template>
+            </Button>
+            <Border Width="500" HorizontalAlignment="Right" Margin="12" CornerRadius="20" Background="#18222C" BorderBrush="#344450" BorderThickness="1" Padding="24">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Command="{Binding ClosePanelsCommand}" Style="{StaticResource PanelButton}" Padding="8" AutomationProperties.Name="Close calibration panel">
+                            <md:PackIcon Kind="Close" Width="20" Height="20"/>
+                        </Button>
+                        <TextBlock Text="Calibration" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <views:CalibrationPanel Grid.Row="1" Margin="0,16,0,0"/>
                 </Grid>
             </Border>
         </Grid>

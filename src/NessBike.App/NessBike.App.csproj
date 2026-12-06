@@ -4,6 +4,8 @@
     <ProjectReference Include="..\NessBike.Core\NessBike.Core.csproj" />
     <Resource Include="Assets\nessbike.ico" />
     <Resource Include="Assets\nessbike-icon.png" />
+    <EmbeddedResource Include="Assets\default-calibration.json" LogicalName="NessBike.DefaultCalibration.json" />
+    <InternalsVisibleTo Include="NessBike.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>

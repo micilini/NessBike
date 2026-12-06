@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/NessBike.App/NessBike.App.csproj" />
+    <Project Path="src/NessBike.App.Tests/NessBike.App.Tests.csproj" />
     <Project Path="src/NessBike.Core/NessBike.Core.csproj" />
     <Project Path="src/NessBike.Tests/NessBike.Tests.csproj" />
   </Folder>

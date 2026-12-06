@@ -12,7 +12,7 @@ Run from the repository root with the .NET 10 SDK:
 dotnet restore NessBike.slnx --locked-mode
 dotnet build NessBike.slnx -c Release --no-restore
 $testResults = Join-Path $env:TEMP ('NessBike-tests-' + [Guid]::NewGuid().ToString('N'))
-dotnet test src/NessBike.Tests -c Release --no-restore --logger trx --results-directory $testResults
+dotnet test NessBike.slnx -c Release --no-restore --logger trx --results-directory $testResults
 ```
 
 The test command reports the current case count, failures, and skips. Core coverage
@@ -30,6 +30,15 @@ includes:
 - Deceleration without artificial speed increases, while preserving real acceleration.
 - Audio sample decoding and channel preservation for explicit diagnostics.
 
+The Windows `NessBike.App.Tests` suite additionally covers first-use installation
+of the embedded reference, preservation of existing and invalid profile files,
+atomic validation before saving, real-pulse metrics with the default factors,
+decimal-comma input, console-derived factors, restore confirmation and cancellation,
+automatic calculation on save, two-second retries of an unchanged COM port,
+hot-plug discovery, non-overlapping attempts, and bounded shutdown for a stalled
+USB driver. These tests use isolated files and injected discovery operations;
+they do not open a serial device or microphone.
+
 ## Windows software check
 
 After building on Windows, run:
@@ -44,6 +53,28 @@ replay, invalid input rejection, calibration readback, and normal/compact dashbo
 rendering. It writes screenshots and JSON results. It enumerates audio endpoints
 but does not open a real microphone or USB sensor. A graphical Windows session
 with audio endpoints is required.
+
+## First-run and calibration interface check
+
+After building on Windows, use a new output directory:
+
+```powershell
+$onboardingResults = Join-Path $env:TEMP ('NessBike-onboarding-' + [Guid]::NewGuid().ToString('N'))
+& .\src\NessBike.App\bin\Release\net10.0-windows\NessBike.exe --verify-onboarding $onboardingResults
+```
+
+This runs the actual WPF dashboard with an isolated first-use calibration file.
+It verifies default metrics, the one-time tip, Settings without audio diagnostics,
+the separate Calibration overlay, console calculations, profile save and apply,
+preservation across reload, demo mode, and visible save/restore actions in a compact
+window. It writes screenshots and `onboarding-verification.json`. The normal user
+profile is not modified, and no USB device or audio input is opened.
+
+The screenshots include `dashboard-default.png`, `dashboard-demo.png`,
+`calibration-first-run.png`, `calibration.png`, `settings.png`, and
+`calibration-compact.png`. README screenshots are copied from this verification.
+Check the native Restore defaults confirmation interactively: **No** must preserve
+the current edits; **Yes** must save and apply the bundled tested-bike reference.
 
 ## Single-instance startup
 

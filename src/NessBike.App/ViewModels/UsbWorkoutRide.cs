@@ -30,6 +30,7 @@ public sealed class UsbWorkoutRide
         sensor.SampleReceived += Observe;
         sensor.SamplesLost += CaptureLost;
         sensor.ConnectionLost += CaptureLost;
+        if (sensor.Reading.IsConnected) Observe(sensor.Reading);
     }
 
     private void Observe(ArduinoReading reading)
@@ -157,8 +158,12 @@ public sealed class UsbWorkoutRide
 
     public async Task CloseAsync()
     {
+        if (closed) return;
         sensor.Refresh();
         closed = true;
+        sensor.SampleReceived -= Observe;
+        sensor.SamplesLost -= CaptureLost;
+        sensor.ConnectionLost -= CaptureLost;
         if (State is not (WorkoutState.Ready or WorkoutState.Finished)) session.End(Now);
         if (State == WorkoutState.Finished && SavedPath is null && Read().Events > 0)
         {

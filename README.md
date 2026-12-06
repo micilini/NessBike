@@ -36,28 +36,33 @@ An Arduino adapter reads the bike's contact closures and sends them over USB. Ne
 
 - **Connect and pedal:** NessBike finds the adapter, verifies its program, and starts the workout on the first new pulse. No Start button or COM-port selection is required.
 - **Single instance:** opening NessBike again keeps the existing application running without opening another window or USB connection.
+- **Automatic USB retries:** checks for your Arduino every two seconds and retries the same port if Windows is still preparing the device.
 - **Smooth speedometer:** the speed number and needle share one animated value, with device timestamps driving the calculation.
-- **Calibrated metrics:** distance and estimated calories use explicit factors for your bike, with unavailable metrics left unscaled.
+- **Ready on first use:** an included reference profile initializes speed, distance, workout time, and estimated calories on a new Windows installation.
+- **Your bike's calibration:** open **Calibrate** beside Settings to calculate factors from console measurements or edit them directly. Existing profiles are preserved.
 - **Automatic pause:** inactivity pauses the workout clock; new motion resumes it without adding the stopped interval.
 - **Workout controls:** pause, resume, reset, and finish your automatically started workout.
 - **Local workout files:** saved sessions include the applied profile, totals, timestamps, and any acquisition gaps.
 - **Clear source separation:** demonstration mode is explicitly labeled as simulation and stays separate from real bike data.
 - **Independent Arduino setup:** the sensor program, installation scripts, assembly instructions, and wiring images live in [arduino-setup](arduino-setup/README.md).
 - **Offline operation:** workout processing and storage run locally, with no account or cloud service required.
-- **Optional diagnostics:** inspect serial events or use the separate audio diagnostics when troubleshooting.
+- **Restore to defaults:** a Windows confirmation dialog lets you restore the profile measured on the tested reference bike.
 
 ## Application Images
 
-<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
-  <div style="flex:1 1 320px;max-width:48%;overflow:hidden;border-radius:8px;">
-    <img src="./images/screen_01.png" alt="NessBike main dashboard" style="width:100%;height:auto;display:block;">
-  </div>
-  <div style="flex:1 1 320px;max-width:48%;overflow:hidden;border-radius:8px;">
-    <img src="./images/screen_02.png" alt="NessBike dashboard in explicitly labeled simulation mode" style="width:100%;height:auto;display:block;">
-  </div>
-</div>
+| Dashboard with the included reference | Explicitly labeled demonstration |
+|---|---|
+| ![NessBike dashboard with default metrics](images/screen_01.png) | ![NessBike demonstration mode](images/screen_02.png) |
 
-The first image shows the main dashboard at rest. The second shows demonstration mode with simulated values.
+| First-run calibration tip | Calibration panel |
+|---|---|
+| ![First-run tip beside the Calibrate button](images/screen_calibration_first_run.png) | ![Console calibration calculator and restore defaults action](images/screen_calibration.png) |
+
+<p align="center">
+  <img src="images/screen_settings.png" width="640" alt="NessBike settings with workout controls and demonstration mode">
+</p>
+
+These are captures of the Windows application. The dashboard initializes with the included reference; demonstration mode is labeled **SIMULATION**. Settings contains workout and demo controls; calibration has its own panel.
 
 ## Compatible Bikes
 
@@ -97,7 +102,7 @@ The Arduino program is a separate C++ project. Installing it does not require Vi
 | Source build | .NET SDK 10.0.403, as pinned in `global.json` |
 | Adapter | Uno R3-compatible ATmega328P board with the NessBike sensor program |
 | Bike input | Isolated passive reed contact through a male 3.5 mm mono plug |
-| Calibration | Per-bike event count and scale factors |
+| Calibration | Reference profile included; adjust it to match your bike's console |
 
 ## Build and Run
 
@@ -106,29 +111,54 @@ From the repository root:
 ```powershell
 dotnet restore NessBike.slnx --locked-mode
 dotnet build NessBike.slnx -c Release --no-restore
-dotnet test src/NessBike.Tests -c Release --no-restore
+dotnet test NessBike.slnx -c Release --no-restore
 dotnet run --project src/NessBike.App -c Release
 ```
 
-To create a self-contained Windows x64 folder:
+To create the self-contained, single-file Windows x64 portable build with ReadyToRun:
 
 ```powershell
-dotnet publish src/NessBike.App -c Release -r win-x64 --self-contained true -o dist/win-x64
+dotnet publish src/NessBike.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=true -p:PublishTrimmed=false -o dist/win-x64
+Copy-Item LICENSE dist/win-x64/LICENSE
 ```
 
-Run `NessBike.exe` from that folder and keep the other published files beside it. A self-contained publication includes the .NET runtime. Generated builds and local data are excluded from Git.
+Run `NessBike.exe` from that folder. The .NET runtime and default calibration are included in the executable. Keep `LICENSE` with the package. Generated builds and local data are excluded from Git.
 
 ## Your First Workout
 
 1. Assemble the adapter and upload its program using the [Arduino setup guide](arduino-setup/README.md).
 2. Close Arduino Serial Monitor and any other application using the serial port.
-3. Connect the adapter by USB and open NessBike. It detects the device automatically.
-4. Without a calibration profile, use the pulse counter to verify the sensor and counted revolutions. Follow [Calibration](docs/calibration.md) to create your bike's profile.
-5. Restart NessBike after saving the profile. Once connected, the dashboard shows **Waiting for pedaling**. The first new pulse starts your workout automatically.
+3. Open NessBike and connect the adapter by USB, in either order. Discovery runs automatically every two seconds while disconnected. Windows must finish installing the USB serial driver before it can expose the port; the board's startup and firmware handshake then take a few more seconds.
+4. On first use, NessBike creates a default calibration profile and shows a one-time tip pointing to **Calibrate** beside Settings. The main dashboard shows initialized metrics, not a pulse-only screen.
+5. Once connected, the dashboard shows **Waiting for pedaling**. Pedal to start your workout automatically. You can use the default reference immediately or match your own console using **Calibrate**; no application restart is needed after saving there.
 6. Use **Pause / Resume** for a manual break. The profile's inactivity threshold controls automatic pause.
 7. Use **Reset workout** for a new session; it waits for the next pedal movement automatically. In **Settings**, choose **Finish and save workout** to keep the result. Closing an active workout also saves it.
 
 To explore the interface without hardware, open **Settings -> View demo**. The dashboard displays **SIMULATION** while using artificial values.
+
+Updating NessBike does not require reinstalling the Arduino program. Replace the Windows executable; your saved calibration and workouts stay in your Windows user profile.
+
+## Calibrating Your Bike
+
+Select **Calibrate** next to the settings gear. The panel includes a pulse counter for your sensor run, a calculator, and editable reference factors.
+
+1. Use the Arduino and the original console in **separate runs**, with the same counted number of complete pedal revolutions in each run.
+2. Record the accepted pulse count from the sensor run and the console's distance change in kilometres. Optionally record its calorie change. Use changes in the readings, not the lifetime odometer.
+3. Enter **Pedal revolutions**, **Accepted pulses**, **Console distance change**, and optional **Console calories**. Select **Calculate factors**, then **Save and apply**. Saving can also calculate pending console inputs directly.
+4. If needed, expand **Reference factors** to edit the profile name, metres per pulse, kcal per pulse, pulses per pedal revolution, or auto-pause delay.
+
+Saving finishes and saves the current workout before applying the new profile to the next workout. The profile is stored automatically in `%LOCALAPPDATA%\NessBike\calibration.json`; no manual JSON editing or restart is required.
+
+**Restore to defaults** opens a native Windows confirmation dialog. **Yes** saves and applies the tested reference bike's profile; **No** keeps the current settings and edits.
+
+| Included reference factor | Value |
+|---|---:|
+| Distance per accepted pulse | 3.6 m |
+| Console calorie estimate per pulse | 0.089 kcal |
+| Accepted pulses per pedal revolution | 1 |
+| Automatic pause after inactivity | 8 seconds |
+
+The reference comes from measurements on the tested bike. A different bike may need different factors. Your sensor supplies real pulse counts; distance, speed, and calorie estimates depend on the selected profile. See the [full calibration guide](docs/calibration.md) for measurement details and formulas.
 
 ## Workout Data
 
@@ -136,10 +166,9 @@ Data stays under `%LOCALAPPDATA%\NessBike`:
 
 | Location | Contents |
 |---|---|
-| `calibration.json` | Your bike's scale factors, event definition, and inactivity threshold |
+| `calibration.json` | Automatically created reference profile, or your saved custom calibration |
 | `sessions/` | Saved workout results with the profile used for each session |
 | `usb-captures/` | Serial messages, connection information, and command boundaries |
-| `captures/` | Explicitly requested audio diagnostic recordings and reports |
 
 A missing calibration factor stays unavailable. Distances and estimated calories grow only from accepted sensor events; display animation does not add workout data.
 
@@ -152,6 +181,7 @@ NessBike/
 |-- images/              Product logo and application screenshots
 |-- src/
 |   |-- NessBike.App/    Windows WPF application
+|   |-- NessBike.App.Tests/ Windows calibration, restore, and USB discovery regression tests
 |   |-- NessBike.Core/   Protocol, calibration, and workout logic
 |   `-- NessBike.Tests/  Core regression tests
 |-- LICENSE

@@ -6,12 +6,29 @@ scale factors. The supported circuit reads a passive reed-switch rotation sensor
 with a male 3.5 mm (P2) plug. Verify the contacts before connecting it: the plug
 alone does not identify a sensor's technology or calibration.
 
-## Example console profile
+## Included reference profile
+
+NessBike embeds a profile measured on the tested reference bike and creates
+`%LOCALAPPDATA%\NessBike\calibration.json` automatically when that file is missing.
+An existing profile is never replaced on startup. A new Windows installation can
+show speed, distance, time, and estimated calories immediately after real sensor
+events arrive. The dashboard identifies the included profile as **Default reference**.
+
+Open **Calibrate** beside the settings gear to match another bike's console.
+The first-use tip appears when the calibration file has not yet been created;
+subsequent launches read the saved file without showing the tip again.
+
+**Restore to defaults** asks for confirmation using a native Windows message box.
+Confirming saves and applies the included reference: 3.6 metres per pulse,
+0.089 kcal per pulse, one pulse per pedal revolution, and an eight-second automatic
+pause. Canceling preserves the profile and the current edits.
+
+## Reference measurements and file format
 
 The [example console profile](calibration/example-console.json) illustrates the
 file format using real measurements from one passive-contact exercise bike.
-Its factors are examples only. Measure and replace them for your own bike;
-NessBike does not assign universal distance or calorie factors to P2 sensors.
+The included default uses these measured factors as a starter reference. They
+are not universal properties of a P2 sensor; measure and adjust them for another bike.
 
 | Setting | Example value | Meaning |
 |---|---:|---|
@@ -36,29 +53,41 @@ energy expenditure. The rotation input does not measure resistance or power.
    [Arduino setup](../arduino-setup/README.md). Keep the original console and Arduino
    connected to the sensor separately.
 2. Choose a repeatable crank position outside the switching region. Count complete
-   pedal revolutions in a single direction and compare them with the NessBike pulse
-   counter. Repeat at another rate and check that the count remains stable at rest.
+   pedal revolutions in a single direction and compare them with the pulse counter
+   inside **Calibrate**. Use **Reset count** before the sensor run. Repeat at
+   another rate and check that the count remains stable at rest.
    For example, use the left pedal as the reference and count counterclockwise
    when viewed from the left side, starting and ending at six o'clock, if that
    position is outside your sensor's switching region.
 3. If using the original console as the scale reference, note its starting DIST and
    CAL values, count enough complete revolutions to exceed its display resolution,
    and record the differences. The lifetime odometer does not need to be reset.
-4. Calculate factors from the separate console and sensor measurements. Do not
-   assume one flywheel revolution equals one crank revolution.
-5. Adapt the sample JSON and save it as
-   `%LOCALAPPDATA%\NessBike\calibration.json`. Restart NessBike to load it, then check
-   another counted run before using the profile for workouts.
+4. For the in-app calculator, use the same counted number of pedal revolutions in
+   each run. Enter those revolutions, accepted pulses, console distance change in
+   kilometres, and optional console calorie change. Select **Calculate factors**.
+   Do not assume one flywheel revolution equals one crank revolution.
+5. Select **Save and apply**. The profile is written automatically and applied
+   without restarting. A current workout is finished and saved with its original
+   profile first. Check another counted run before using the new factors for workouts.
 
-If a metric cannot be calibrated, leave its factor `null`. Non-null factors must
+Expand **Reference factors** to enter scale factors directly, change the profile
+name, or choose an inactivity delay from 1 to 60 seconds. Decimal commas and decimal
+points are accepted for distances and factors; pulse and revolution counts must be
+positive whole numbers without separators. Missing console calorie readings leave that factor unavailable
+instead of reusing an unrelated calorie estimate. Manual JSON editing remains
+possible; external file edits are read on the next application startup.
+
+If a metric cannot be calibrated, leave its field blank or its JSON factor `null`. Non-null factors must
 be finite and positive. `CrankMotionConfirmed` should be `false` unless the crank
-relationship has been checked. Missing or invalid calibration keeps the pulse
-diagnostic available without inventing scaled metrics.
+relationship has been checked. When no file exists, the labeled default reference
+is created. Invalid saved profiles are preserved for recovery; the application uses
+the default reference in memory and asks you to save a valid profile in Calibration.
 
 ## Starting a calibrated workout
 
-Open NessBike with the programmed Arduino connected. USB discovery recognizes the
-sensor automatically. With a valid profile, the first confirmed sample arms the
+Open NessBike before or after connecting the programmed Arduino. USB discovery
+retries every two seconds while disconnected. With the included or custom profile,
+the first confirmed sample arms the
 workout and establishes its counter baseline. Begin pedaling: the first valid
 pulse after that baseline starts the clock and totals. No Start action is required,
 and connected time before motion is not workout time. Speed requires a subsequent
@@ -126,4 +155,5 @@ Higher pulse density can improve update resolution only when events remain
 separate and compatible with the contact filter.
 
 NessBike reads the profile at startup and keeps it fixed throughout a workout.
-Saved workout files include the profile that produced their metrics.
+Saving from Calibration finishes the previous workout before applying the new
+profile. Saved workout files include the exact profile that produced their metrics.

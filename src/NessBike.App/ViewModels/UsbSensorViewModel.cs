@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows.Threading;
@@ -8,13 +7,16 @@ using NessBike.App.Infrastructure.Arduino;
 
 namespace NessBike.App.ViewModels;
 
-/// <summary>Automatically discovers our firmware and presents a local pulse counter for validation.</summary>
+/// <summary>Retries USB discovery every two seconds and delivers confirmed sensor samples.</summary>
 public partial class UsbSensorViewModel : ObservableObject
 {
     private readonly ArduinoConnection connection;
     private readonly DispatcherTimer timer;
+    private readonly Func<string[]> findCandidates;
+    private readonly Func<string[], string?, Task> connect;
+    private readonly Func<Task> disconnect;
+    private readonly TimeProvider clock;
     private bool automatic, discovering, closed;
-    private string? lastCandidates;
     private double nextDiscovery;
     private long offset, previousPulses;
     private double lastMovement = double.NegativeInfinity;
@@ -30,55 +32,61 @@ public partial class UsbSensorViewModel : ObservableObject
 
     public string PulseText => PulseCount.ToString("N0", CultureInfo.GetCultureInfo("en-US")) + " pulses";
     public ArduinoReading Reading => connection.Latest;
-    private static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+    private double Now => clock.GetTimestamp() / (double)clock.TimestampFrequency;
 
     public UsbSensorViewModel(ArduinoConnection connection)
+        : this(connection, ArduinoDiscovery.FindCandidates, connection.ConnectAsync, TimeProvider.System) { }
+
+    internal UsbSensorViewModel(ArduinoConnection connection, Func<string[]> findCandidates,
+        Func<string[], string?, Task> connect, TimeProvider clock, Func<Task>? disconnect = null)
     {
         this.connection = connection;
+        this.findCandidates = findCandidates;
+        this.connect = connect;
+        this.clock = clock;
+        this.disconnect = disconnect ?? connection.DisconnectAsync;
         timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
-        timer.Tick += async (_, _) =>
-        {
-            Refresh();
-            if (!automatic || IsConnected || IsConnecting || discovering || Now < nextDiscovery) return;
-            nextDiscovery = Now + 2;
-            await DiscoverAsync(false);
-        };
+        timer.Tick += async (_, _) => await PollAsync();
     }
 
-    /// <summary>Starts discovery without a port selection. An unchanged rejected device is not probed repeatedly.</summary>
+    internal async Task PollAsync()
+    {
+        Refresh();
+        if (!automatic || IsConnected || IsConnecting || discovering || Now < nextDiscovery) return;
+        await DiscoverAsync();
+    }
+
+    /// <summary>Starts discovery without a port selection, including retries while a USB driver becomes ready.</summary>
     public async Task StartAsync(string? evidenceRoot = null)
     {
         if (closed) return;
         automatic = true;
         timer.Start();
-        await DiscoverAsync(true, evidenceRoot);
+        await DiscoverAsync(evidenceRoot);
     }
 
-    private async Task DiscoverAsync(bool force, string? evidenceRoot = null)
+    private async Task DiscoverAsync(string? evidenceRoot = null)
     {
         if (closed || discovering || IsConnecting || IsConnected) return;
         discovering = true;
         try
         {
-            string[] candidates = await Task.Run(ArduinoDiscovery.FindCandidates);
+            string[] candidates = await Task.Run(findCandidates);
             if (closed || !automatic) return;
-            string key = string.Join('|', candidates);
-            if (!force && key == lastCandidates) return;
-            lastCandidates = key;
             if (candidates.Length == 0) { StatusText = "Waiting for Arduino over USB"; return; }
 
             IsConnecting = true;
-            StatusText = "Reconhecendo sua bike…";
+            StatusText = "Recognizing your bike…";
             HasReading = false;
             offset = previousPulses = PulseCount = 0;
             lastMovement = double.NegativeInfinity;
-            await connection.ConnectAsync(candidates, evidenceRoot);
+            await connect(candidates, evidenceRoot);
             Refresh();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException or ArgumentException)
         { StatusText = "Could not detect the bike. Check USB and try again."; }
         catch (OperationCanceledException) { StatusText = "Reading stopped"; }
-        finally { IsConnecting = false; discovering = false; }
+        finally { IsConnecting = false; discovering = false; nextDiscovery = Now + 2; }
     }
 
     public void Refresh()
@@ -101,7 +109,7 @@ public partial class UsbSensorViewModel : ObservableObject
             PulseCount = Math.Max(0, reading.Pulses - offset);
         }
         if (IsConnected)
-            StatusText = Now - lastMovement < 3 ? "Receiving bike pulses" : "Bike conectada · aguardando movimento";
+            StatusText = Now - lastMovement < 3 ? "Receiving bike pulses" : "Bike connected · waiting for pedaling";
         else if (reading.Error is not null && !IsConnecting)
             StatusText = "Reading interrupted. Check USB and reconnect the bike.";
     }
@@ -118,12 +126,23 @@ public partial class UsbSensorViewModel : ObservableObject
     {
         automatic = false;
         timer.Stop();
-        await connection.DisconnectAsync();
+        await disconnect();
         Refresh();
         StatusText = "Reading stopped";
     }
 
-    public async Task CloseAsync() { closed = true; await StopAsync(); }
+    public async Task CloseAsync()
+    {
+        if (closed) return;
+        closed = true;
+        try { await StopAsync().WaitAsync(TimeSpan.FromSeconds(5)); }
+        catch (TimeoutException)
+        {
+            // A stalled USB driver must not keep the window and single-instance mutex alive indefinitely.
+            IsConnected = false;
+            StatusText = "USB shutdown timed out.";
+        }
+    }
 
     public void SuspendSampleDelivery() => sampleDeliveryPaused = true;
     public void ResumeSampleDelivery() { sampleDeliveryPaused = false; Refresh(); }

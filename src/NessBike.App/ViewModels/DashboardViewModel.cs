@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using NessBike.App.Diagnostics;
 using NessBike.Core.Sessions;
 using NessBike.App.Infrastructure.Storage;
+using NessBike.App.Infrastructure.Audio;
 
 namespace NessBike.App.ViewModels;
 
@@ -14,7 +15,7 @@ public partial class DashboardViewModel : ObservableObject
     private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("en-US");
     private readonly DispatcherTimer timer;
     private DemonstrationRide? demonstration;
-    [ObservableProperty] private bool isSettingsOpen;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsPanelOpen))] private bool isSettingsOpen;
     [ObservableProperty] private bool isPreview;
     [ObservableProperty] private double? speedKmh;
     [ObservableProperty] private double? distanceValue;
@@ -27,34 +28,37 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string gaugeCaption = "Not calibrated";
     [ObservableProperty] private string primaryActionText = "Connect bike";
     [ObservableProperty] private string primaryIcon = "Connection";
-    public DiagnosticViewModel Diagnostics { get; }
+    private DiagnosticViewModel? diagnostics;
+    public DiagnosticViewModel Diagnostics => diagnostics ??= new(new DiagnosticCapture());
     public UsbSensorViewModel Sensor { get; }
     public string SourceBadge => IsPreview ? "SIMULATION" : Sensor.IsConnected ? "BIKE · USB" :
         Sensor.IsConnecting ? "FINDING BIKE" : "BIKE · DISCONNECTED";
-    public string MetricHint => IsPreview ? "Demo" : ride is null ? "Not calibrated" : "Console reference";
-    public string CaloriesHint => IsPreview ? "Demo" : ride?.Calibration.Profile.KilocaloriesPerEvent is null ? "Not calibrated" : "Console estimate";
+    public string MetricHint => IsPreview ? "Demo" : ride is null ? "Not calibrated" : ReferenceLabel;
+    public string CaloriesHint => IsPreview ? "Demo" : ride?.Calibration.Profile.KilocaloriesPerEvent is null ? "Not calibrated" :
+        ride.Calibration.IsDefault ? "Default estimate" : "Console estimate";
     public string TimeHint => IsPreview || ride is not null ? "Excluding pauses" : "Set up your workout";
     public string FooterText => IsPreview ? "Simulated data · dashboard preview" : ride is null ?
-        "Sensor pulse monitor · calibration required" : "Console reference · Auto-pause after " + ride.Calibration.AutoPauseAfterSeconds.ToString("0.#", DisplayCulture) + " s";
+        "Open Calibration to set up your bike" : ReferenceLabel + " · Auto-pause after " + ride.Calibration.AutoPauseAfterSeconds.ToString("0.#", DisplayCulture) + " s";
     public bool ShowPulseCounter => !IsPreview && ride is null && Sensor.HasReading;
     public bool ShowReset => IsPreview || ride is not null || Sensor.HasReading;
     public string ResetLabel => IsPreview ? "Reset" : ride is null ? "Reset count" : "Reset workout";
 
-    public DashboardViewModel(DiagnosticViewModel diagnostics, UsbSensorViewModel sensor,
-        StoredBikeCalibration? calibration = null, string? calibrationError = null)
+    public DashboardViewModel(DiagnosticViewModel? diagnostics, UsbSensorViewModel sensor,
+        StoredBikeCalibration? calibration = null, string? calibrationError = null, bool showCalibrationTip = false,
+        Func<StoredBikeCalibration, Task>? saveCalibration = null)
     {
-        Diagnostics = diagnostics;
+        this.diagnostics = diagnostics;
         Sensor = sensor;
         ride = calibration is null ? null : new(sensor, calibration);
         this.calibrationError = calibrationError;
+        this.saveCalibration = saveCalibration ?? CalibrationStore.SaveAsync;
+        Calibration = new(calibration ?? CalibrationStore.CreateDefault(), ApplyCalibrationAsync);
+        ShowCalibrationTip = showCalibrationTip;
         timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         timer.Tick += (_, _) => { if (IsPreview) RefreshPreview(); else RefreshBike(); };
         timer.Start();
-        diagnostics.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(DiagnosticViewModel.SourceIndex)) OnPropertyChanged(nameof(SourceBadge));
-        };
         sensor.PropertyChanged += (_, _) => { if (!IsPreview) RefreshBike(); };
+        RefreshBike();
     }
 
     partial void OnIsPreviewChanged(bool value)
@@ -71,7 +75,12 @@ public partial class DashboardViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
+    private void ToggleSettings()
+    {
+        if (Calibration.IsSaving) return;
+        IsCalibrationOpen = ShowCalibrationTip = false;
+        IsSettingsOpen = !IsSettingsOpen;
+    }
 
     [RelayCommand]
     private void CloseSettings() => IsSettingsOpen = false;
@@ -81,7 +90,7 @@ public partial class DashboardViewModel : ObservableObject
     {
         if (!IsPreview)
         {
-            await Diagnostics.StopCommand.ExecuteAsync(null);
+            if (diagnostics is not null) await diagnostics.StopCommand.ExecuteAsync(null);
             if (ride is not null && Sensor.IsConnected) await ride.ToggleAsync();
             else if (ride is null && Sensor.IsConnected) await Sensor.StopAsync();
             else await Sensor.StartAsync();
@@ -91,46 +100,6 @@ public partial class DashboardViewModel : ObservableObject
         demonstration!.Toggle();
         timer.Start();
         RefreshPreview();
-    }
-
-    [RelayCommand]
-    private async Task ShowPreviewAsync()
-    {
-        if (ride?.IsBusy == true) return;
-        await Diagnostics.StopCommand.ExecuteAsync(null);
-        if (ride is not null) await ride.FinishAsync();
-        if (ride is not null && ride.State is not (WorkoutState.Ready or WorkoutState.Finished)) return;
-        await Sensor.StopAsync();
-        demonstration = new DemonstrationRide();
-        IsPreview = true;
-        IsSettingsOpen = false;
-        demonstration.Toggle();
-        timer.Start();
-        RefreshPreview();
-    }
-
-    [RelayCommand]
-    private Task UseBikeAsync() => LeavePreviewAsync(true);
-
-    public async Task LeavePreviewAsync(bool startDetection)
-    {
-        timer.Stop();
-        demonstration = null;
-        IsPreview = false;
-        SpeedKmh = null;
-        DistanceText = CaloriesText = "—";
-        AnimateMetrics = false;
-        DistanceValue = CaloriesValue = null;
-        ElapsedText = "—";
-        GaugeCaption = "Not calibrated";
-        StatusText = "Waiting for Arduino over USB";
-        PrimaryActionText = "Connect bike";
-        PrimaryIcon = "Connection";
-        Diagnostics.SourceIndex = 0;
-        if (ride is not null) await ride.ResetAsync();
-        if (startDetection) await Sensor.StartAsync();
-        timer.Start();
-        RefreshBike();
     }
 
     private bool CanReset() => IsPreview || (ride is not null || Sensor.HasReading) && !Sensor.IsConnecting && !(ride?.IsBusy ?? false);
@@ -154,7 +123,7 @@ public partial class DashboardViewModel : ObservableObject
     {
         if (ride is not null) { RefreshWorkout(); return; }
         StatusText = Sensor.StatusText;
-        PrimaryActionText = Sensor.IsConnecting ? "Reconhecendo…" : Sensor.IsConnected ? "Disconnect" : "Connect bike";
+        PrimaryActionText = Sensor.IsConnecting ? "Recognizing…" : Sensor.IsConnected ? "Disconnect" : "Connect bike";
         PrimaryIcon = Sensor.IsConnected ? "LinkOff" : "Connection";
         OnPropertyChanged(nameof(SourceBadge));
         OnPropertyChanged(nameof(ShowPulseCounter));
@@ -162,36 +131,11 @@ public partial class DashboardViewModel : ObservableObject
         ResetCommand.NotifyCanExecuteChanged();
     }
 
-    private void RefreshPreview()
-    {
-        if (demonstration is null) return;
-        var snapshot = demonstration.Read();
-        AnimateMetrics = snapshot.State == WorkoutState.Running;
-        DistanceValue = snapshot.DistanceKm;
-        CaloriesValue = snapshot.EstimatedKilocalories;
-        SpeedKmh = snapshot.SpeedKmh;
-        DistanceText = snapshot.DistanceKm?.ToString("0.000", DisplayCulture) ?? "—";
-        CaloriesText = snapshot.EstimatedKilocalories?.ToString("0.00", DisplayCulture) ?? "—";
-        ElapsedText = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss", DisplayCulture);
-        StatusText = snapshot.State switch
-        {
-            WorkoutState.Ready => "Ready for a new demo",
-            WorkoutState.ManuallyPaused => "Demo paused",
-            WorkoutState.AutoPaused => "Auto-paused · no motion",
-            WorkoutState.WaitingForMotion => "Waiting for the next simulated event",
-            _ => "Demo running"
-        };
-        GaugeCaption = snapshot.State == WorkoutState.Running && snapshot.SpeedKmh is null ? "Waiting for a steady pace" : "Demo";
-        bool paused = snapshot.State is WorkoutState.Ready or WorkoutState.ManuallyPaused;
-        PrimaryActionText = snapshot.State == WorkoutState.Ready ? "Start" : paused ? "Resume" : "Pause";
-        PrimaryIcon = paused ? "Play" : "Pause";
-    }
-
     public async Task CloseAsync()
     {
         timer.Stop();
         if (ride is not null) await ride.CloseAsync();
         await Sensor.CloseAsync();
-        await Diagnostics.CloseAsync();
+        if (diagnostics is not null) await diagnostics.CloseAsync();
     }
 }

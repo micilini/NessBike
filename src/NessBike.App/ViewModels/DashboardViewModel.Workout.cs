@@ -8,8 +8,8 @@ namespace NessBike.App.ViewModels;
 
 public partial class DashboardViewModel
 {
-    private readonly UsbWorkoutRide? ride;
-    private readonly string? calibrationError;
+    private UsbWorkoutRide? ride;
+    private string? calibrationError;
     public bool HasCalibration => ride is not null;
     public string CalibrationText => calibrationError ?? ride?.Calibration.Profile.Name ?? "Waiting for a calibration profile";
 
@@ -33,7 +33,7 @@ public partial class DashboardViewModel
             WorkoutState.Finished => ride.SavedPath is null ? "Workout finished" : "Workout saved on this computer",
             _ => "Workout in progress"
         };
-        GaugeCaption = snapshot.State == WorkoutState.Running && snapshot.SpeedKmh is null ? "Waiting for a steady pace" : "Console reference";
+        GaugeCaption = snapshot.State == WorkoutState.Running && snapshot.SpeedKmh is null ? "Waiting for a steady pace" : ReferenceLabel;
         PrimaryActionText = ride.IsBusy ? "Please wait…" : !Sensor.IsConnected ? "Connect bike" : snapshot.State switch
         {
             WorkoutState.Ready => "Waiting for pedaling",

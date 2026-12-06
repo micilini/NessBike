@@ -16,6 +16,7 @@ not establish electrical compatibility or scale factors.
 | [NessBike.Core](../src/NessBike.Core) | Framework-independent .NET 10 models, USB protocol parsing, counter validation, calibration, and workout calculations |
 | [NessBike.App](../src/NessBike.App) | .NET 10 WPF interface, MVVM commands, USB discovery, serial I/O, animation, and file storage |
 | [NessBike.Tests](../src/NessBike.Tests) | xUnit coverage of Core behavior without a Windows UI or physical device |
+| [NessBike.App.Tests](../src/NessBike.App.Tests) | Windows tests of profile storage, console calibration, restore confirmation decisions, and automatic USB retry scheduling |
 | [Arduino setup](../arduino-setup/README.md) | Independent C++ sensor program, board installation, wiring, and Arduino-specific checks |
 
 Core has no dependency on WPF, NAudio, or `System.IO.Ports`. The application
@@ -37,6 +38,9 @@ snapshots. It does not calculate distance, speed, or calories. See the
 The Windows application discovers eligible USB serial devices and verifies the
 running program through its exact identity, a fresh challenge, and ordered samples.
 A hardware identifier alone never establishes a NessBike connection.
+Discovery retries every two seconds while disconnected, including unchanged COM
+ports after a transient failure. Attempts cannot overlap. Audio diagnostics are
+not constructed or enumerated during normal application startup.
 
 One background worker owns the serial port. A bounded queue holds up to 64 samples
 for a single workout consumer on the UI thread. Queue overflow is a data gap and
@@ -76,6 +80,13 @@ corresponding metrics unavailable. Cadence additionally requires confirmation
 that the measured rotation corresponds to crank motion. See
 [calibration](calibration.md) for formulas and an example profile.
 
+The default reference is embedded in the executable and installed only if the
+user's calibration file does not exist. The first-run hint points to a dedicated
+Calibration overlay. Saving a new profile finishes and saves an active workout,
+detaches its sample subscriptions, and starts a new workout with the new factors.
+Profile writes use a temporary file and an atomic move; startup preserves existing
+custom files. Restore defaults requires a native Windows confirmation.
+
 ## Presentation and source isolation
 
 The dashboard refreshes at 10 Hz. The speed number and needle share a 700 ms
@@ -85,8 +96,9 @@ speed.
 
 Demonstration mode uses a separate synthetic profile and is visibly labeled as
 simulation. It closes the USB reader before presenting simulated motion. Audio
-diagnostics are explicit operations isolated from USB workouts; opening the app
-does not start a microphone stream or substitute microphone noise for sensor data.
+diagnostics are available only through explicit developer verification commands;
+the Settings audio panel has been removed. Opening the app does not enumerate audio
+inputs, start a microphone stream, or substitute microphone noise for sensor data.
 
 ## Local storage
 

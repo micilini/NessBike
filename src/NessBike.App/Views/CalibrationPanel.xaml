@@ -1,0 +1,112 @@
+<UserControl x:Class="NessBike.App.Views.CalibrationPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Language="en-US">
+    <UserControl.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#10171E"/>
+            <Setter Property="Foreground" Value="#F4F6F8"/>
+            <Setter Property="BorderBrush" Value="#405361"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="Margin" Value="0,5,0,12"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource PanelMuted}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+        <Border Background="#22323B" CornerRadius="12" Padding="16" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="{Binding ReferenceLabel}" Foreground="{StaticResource PanelAccent}" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding CalibrationText}" TextWrapping="Wrap" FontSize="13" Margin="0,5,0,8"/>
+                <TextBlock Text="The default profile comes from the tested reference bike. Your real sensor pulses drive the dashboard; distance and calories use these reference factors. Match your console for your own bike."
+                           TextWrapping="Wrap" Foreground="{StaticResource PanelMuted}" FontSize="12"/>
+            </StackPanel>
+        </Border>
+        <TextBlock Text="Match your bike's console" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBlock Text="Count the same number of complete pedal revolutions in two separate runs: one with the Arduino, one with the original console. Record accepted pulses, the console's distance change and, optionally, its calorie change."
+                   TextWrapping="Wrap" Foreground="{StaticResource PanelMuted}" FontSize="12" Margin="0,0,0,12"/>
+        <Border Background="#101A22" CornerRadius="10" Padding="12" Margin="0,0,0,16">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Reset count" Command="{Binding ResetCalibrationPulsesCommand}"
+                        Style="{StaticResource PanelButton}" Padding="10,8" FontSize="12"/>
+                <StackPanel>
+                    <TextBlock Text="Sensor run" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="{Binding Sensor.PulseText}" FontSize="20" FontWeight="SemiBold"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <StackPanel DataContext="{Binding Calibration}">
+            <StackPanel IsEnabled="{Binding IsEditable}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Pedal revolutions in each run" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding ConsoleRevolutions, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Counted pedal revolutions"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                        <TextBlock Text="Accepted pulses from sensor run" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding ConsolePulses, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Accepted calibration pulses"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Margin="0,0,8,0">
+                        <TextBlock Text="Console distance change (km)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding ConsoleKilometres, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Console distance in kilometres"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,0">
+                        <TextBlock Text="Console calories (optional)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding ConsoleCalories, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Console calorie change"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="Example: 100 turns in each run, 100 pulses, 0.36 km and 8.9 console calories." TextWrapping="Wrap" Style="{StaticResource FieldLabel}" Margin="0,0,0,10"/>
+                <Button Content="Calculate factors" Command="{Binding CalculateFactorsCommand}" Style="{StaticResource PanelButton}"/>
+                <TextBlock Text="{Binding CalculationText}" TextWrapping="Wrap" Foreground="{StaticResource PanelAccent}" FontSize="12" Margin="0,8,0,12"/>
+                <Expander Header="Reference factors" IsExpanded="False" Margin="0,8,0,14">
+                    <StackPanel Margin="0,12,0,0">
+                        <TextBlock Text="Profile name" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calibration profile name"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="Metres per pulse" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding MetresPerPulse, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Metres per pulse"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                <TextBlock Text="Calories per pulse (kcal)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding CaloriesPerPulse, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calories per pulse"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Margin="0,0,8,0">
+                                <TextBlock Text="Pulses per pedal revolution" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding PulsesPerRevolution, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Pulses per revolution"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,0">
+                                <TextBlock Text="Auto-pause delay (seconds)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding AutoPauseSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Auto pause seconds"/>
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox Content="Pulse-to-pedal count was verified on the reference bike" IsChecked="{Binding CrankMotionConfirmed}" FontSize="11" Margin="0,4,0,12"/>
+                        <TextBlock Text="Blank distance or calorie factors leave that metric unavailable. Calories remain console estimates; the sensor does not measure power or personal energy expenditure."
+                                   TextWrapping="Wrap" Style="{StaticResource FieldLabel}"/>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </StackPanel>
+        </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" DataContext="{Binding Calibration}" Margin="0,12,0,0">
+            <TextBlock Text="{Binding ErrorText}" TextWrapping="Wrap" Foreground="#FFB48C" FontSize="12" Margin="0,0,0,8"/>
+            <TextBlock Text="Saving finishes and saves the current workout. New factors apply to the next workout. Your profile is kept on this PC."
+                       TextWrapping="Wrap" Style="{StaticResource FieldLabel}" Margin="0,0,0,14"/>
+            <Button Content="Save and apply" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryPanelButton}" AutomationProperties.AutomationId="SaveCalibration"/>
+            <Button Content="Restore to defaults" Command="{Binding RestoreDefaultsCommand}" Style="{StaticResource PanelButton}" Margin="0,10,0,0" AutomationProperties.AutomationId="RestoreCalibrationDefaults"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

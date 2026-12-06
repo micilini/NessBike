@@ -1,0 +1,15 @@
+{
+  "Profile": {
+    "Name": "NessBike default reference",
+    "Evidence": "Starter reference based on a measured exercise-bike console: 100 accepted pulses corresponded to 0.36 km and 8.9 console calories. These factors are estimates for a new installation; adjust them to your own bike. The sensor measures real pulses, not resistance, power, or metabolic energy expenditure.",
+    "MetresPerEvent": 3.6,
+    "KilocaloriesPerEvent": 0.089,
+    "EventsPerCrankRevolution": 1,
+    "CrankMotionConfirmed": true
+  },
+  "AutoPauseAfterSeconds": 8,
+  "SignalDefinition": "D2/INPUT_PULLUP/FALLING/open>=5000us/fallGap>=5000us",
+  "MeasuredAtUtc": "2026-12-06T05:28:40.5709779Z",
+  "Method": "Bundled console reference. Open Calibration to enter your own console measurements or adjust the scale factors.",
+  "IsDefault": true
+}
