@@ -35,7 +35,7 @@ public static class UsbVerification
         window.UpdateLayout();
         if (window.SensorCounterLabel.Text != sensor.PulseText || !window.SensorCounterLabel.IsVisible)
             throw new InvalidOperationException("The live pulse counter is not visible or its binding failed.");
-        SoftwareVerification.SaveWindow(window, Path.Combine(output, "usb-connected.png"));
+        await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "usb-connected.png"));
         long resetBaseline = sensor.Reading.Pulses;
         dashboard.ResetCommand.Execute(null);
         if (sensor.PulseCount != 0) throw new InvalidOperationException("The local counter reset failed.");
@@ -53,7 +53,7 @@ public static class UsbVerification
         if (!sensor.IsConnected) throw new InvalidOperationException("Automatic reconnect failed after releasing the port.");
         window.Width = 700;
         window.Height = 540;
-        SoftwareVerification.SaveWindow(window, Path.Combine(output, "usb-compact.png"));
+        await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "usb-compact.png"));
         await sensor.StopAsync();
         await File.WriteAllTextAsync(Path.Combine(output, "usb-verification.json"), JsonSerializer.Serialize(new
         {

@@ -30,19 +30,19 @@ public static class OnboardingVerification
             if (!dashboard.ShowCalibrationTip || !dashboard.HasCalibration || dashboard.ShowPulseCounter ||
                 dashboard.SpeedKmh != 0 || dashboard.DistanceText != "0.000" || dashboard.CaloriesText != "0.00")
                 throw new InvalidOperationException("First use did not initialize default metrics and the calibration tip.");
-            SoftwareVerification.SaveWindow(window, Path.Combine(output, "calibration-first-run.png"));
+            await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "calibration-first-run.png"));
             dashboard.DismissCalibrationTipCommand.Execute(null);
-            SoftwareVerification.SaveWindow(window, Path.Combine(output, "dashboard-default.png"));
+            await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "dashboard-default.png"));
             dashboard.ToggleSettingsCommand.Execute(null);
             await Task.Delay(100);
             if (Descendants(window.SettingsOverlay).OfType<Expander>().Any(e => e.Header?.ToString() == "Audio diagnostics"))
                 throw new InvalidOperationException("Audio diagnostics remain in Settings.");
-            SoftwareVerification.SaveWindow(window, Path.Combine(output, "settings.png"));
+            await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "settings.png"));
             dashboard.OpenCalibrationCommand.Execute(null);
             await Task.Delay(100);
             if (!dashboard.IsCalibrationOpen || dashboard.IsSettingsOpen || dashboard.ShowCalibrationTip)
                 throw new InvalidOperationException("Calibration and Settings overlays are not mutually exclusive.");
-            SoftwareVerification.SaveWindow(window, Path.Combine(output, "calibration.png"));
+            await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "calibration.png"));
             await CaptureReferenceFactorsAsync(window, output);
             await VerifyProfileSaveAsync(dashboard, profilePath);
             if (dashboard.IsCalibrationOpen || !dashboard.HasCalibration)
@@ -52,7 +52,7 @@ public static class OnboardingVerification
             window.Height = 540;
             dashboard.OpenCalibrationCommand.Execute(null);
             await Task.Delay(100);
-            SoftwareVerification.SaveWindow(window, Path.Combine(output, "calibration-compact.png"));
+            await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "calibration-compact.png"));
             var saveButton = Descendants(window.CalibrationOverlay).OfType<Button>()
                 .Single(b => b.Content?.ToString() == "Save and apply");
             var restoreButton = Descendants(window.CalibrationOverlay).OfType<Button>()
@@ -79,14 +79,14 @@ public static class OnboardingVerification
         await Task.Delay(1800);
         if (!dashboard.IsPreview || dashboard.SpeedKmh is not > 0)
             throw new InvalidOperationException("The demo toggle did not start the demonstration.");
-        SoftwareVerification.SaveWindow(window, Path.Combine(output, "dashboard-demo.png"));
+        await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "dashboard-demo.png"));
         dashboard.ToggleSettingsCommand.Execute(null);
         await Task.Delay(100);
         var button = Descendants(window.SettingsOverlay).OfType<Button>()
             .Single(candidate => System.Windows.Automation.AutomationProperties.GetAutomationId(candidate) == "DemoModeToggle");
         if (button.Content?.ToString() != "Use my bike")
             throw new InvalidOperationException("The single demo button did not offer the bike action.");
-        SoftwareVerification.SaveWindow(window, Path.Combine(output, "settings-demo.png"));
+        await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "settings-demo.png"));
         await dashboard.ToggleDemoCommand.ExecuteAsync(null);
         await Task.Delay(100);
         if (dashboard.IsPreview || button.Content?.ToString() != "View demo")
@@ -103,7 +103,7 @@ public static class OnboardingVerification
         window.UpdateLayout();
         scroll.ScrollToEnd();
         await Task.Delay(500);
-        SoftwareVerification.SaveWindow(window, Path.Combine(output, "calibration-factors.png"));
+        await SoftwareVerification.SaveWindowAsync(window, Path.Combine(output, "calibration-factors.png"));
         factors.IsExpanded = false;
         scroll.ScrollToTop();
     }

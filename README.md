@@ -52,17 +52,17 @@ An Arduino adapter reads the bike's contact closures and sends them over USB. Ne
 
 | Dashboard with the included reference | Explicitly labeled demonstration |
 |---|---|
-| ![NessBike dashboard with default metrics](images/screen_01.png) | ![NessBike demonstration mode](images/screen_02.png) |
+| ![NessBike dashboard with default metrics](images/screen_01.png?v=windows-capture) | ![NessBike demonstration mode](images/screen_02.png?v=windows-capture) |
 
 | First-run calibration tip | Calibration panel |
 |---|---|
-| ![First-run tip beside the Calibrate button](images/screen_calibration_first_run.png) | ![Console calibration calculator and restore defaults action](images/screen_calibration.png) |
+| ![First-run tip beside the Calibrate button](images/screen_calibration_first_run.png?v=windows-capture) | ![Console calibration calculator and restore defaults action](images/screen_calibration.png?v=windows-capture) |
 
 <p align="center">
-  <img src="images/screen_settings.png" width="640" alt="NessBike settings with workout controls and demonstration mode">
+  <img src="images/screen_settings.png?v=windows-capture" width="640" alt="NessBike settings with workout controls and demonstration mode">
 </p>
 
-These are captures of the Windows application. The dashboard initializes with the included reference; demonstration mode is labeled **SIMULATION**. Settings contains workout and demo controls; calibration has its own panel.
+These are screen captures of the actual application window running on Windows, saved as opaque PNG files. The dashboard initializes with the included reference; demonstration mode is labeled **SIMULATION**. Settings contains workout and demo controls; calibration has its own panel.
 
 ## Compatible Bikes
 

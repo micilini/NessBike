@@ -1,8 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using NAudio.Wave;
 using NAudio.CoreAudioApi;
 using NessBike.App.Infrastructure.Audio;
@@ -22,7 +21,7 @@ public static class SoftwareVerification
         var vm = dashboard.Diagnostics;
         if (dashboard.IsSettingsOpen || dashboard.SpeedKmh is not null)
             throw new InvalidOperationException("The default dashboard must hide diagnostics and uncalibrated metrics.");
-        SaveWindow(window, Path.Combine(output, "dashboard-ready.png"));
+        await SaveWindowAsync(window, Path.Combine(output, "dashboard-ready.png"));
         var endpoints = DiagnosticCapture.Enumerate();
         await File.WriteAllTextAsync(Path.Combine(output, "endpoints.json"), JsonSerializer.Serialize(endpoints, new JsonSerializerOptions { WriteIndented = true }));
         var capture = new DiagnosticCapture();
@@ -82,13 +81,13 @@ public static class SoftwareVerification
         await vm.StartCommand.ExecuteAsync(null);
         await Task.Delay(700);
         dashboard.IsSettingsOpen = true;
-        SaveWindow(window, Path.Combine(output, "diagnostic-simulation.png"));
+        await SaveWindowAsync(window, Path.Combine(output, "diagnostic-simulation.png"));
         await vm.StopCommand.ExecuteAsync(null);
         await dashboard.ShowPreviewCommand.ExecuteAsync(null);
         await Task.Delay(1800);
         if (dashboard.SpeedKmh is not > 0 || dashboard.IsSettingsOpen)
             throw new InvalidOperationException("The opt-in dashboard preview did not start correctly.");
-        SaveWindow(window, Path.Combine(output, "dashboard-simulation.png"));
+        await SaveWindowAsync(window, Path.Combine(output, "dashboard-simulation.png"));
         dashboard.PrimaryActionCommand.Execute(null);
         await Task.Delay(150);
         string pausedTime = dashboard.ElapsedText;
@@ -102,7 +101,7 @@ public static class SoftwareVerification
             throw new InvalidOperationException("Preview values leaked into real bike mode.");
         window.Width = 700;
         window.Height = 540;
-        SaveWindow(window, Path.Combine(output, "dashboard-compact.png"));
+        await SaveWindowAsync(window, Path.Combine(output, "dashboard-compact.png"));
         var measuredProfile = await CalibrationStore.LoadAsync();
         if (measuredProfile is not null)
         {
@@ -114,7 +113,7 @@ public static class SoftwareVerification
             if (calibrated.SpeedKmh != 0 || calibrated.DistanceText != "0.000" || calibrated.CaloriesText != "0.00" ||
                 calibrated.ElapsedText != "00:00:00" || calibrated.ShowPulseCounter || !calibrated.HasCalibration)
                 throw new InvalidOperationException("The measured profile did not initialize the workout dashboard correctly.");
-            SaveWindow(window, Path.Combine(output, "dashboard-calibrated-ready.png"));
+            await SaveWindowAsync(window, Path.Combine(output, "dashboard-calibrated-ready.png"));
         }
         await File.WriteAllTextAsync(Path.Combine(output, "software-verification.json"), JsonSerializer.Serialize(new
         {
@@ -130,16 +129,27 @@ public static class SoftwareVerification
         }, new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    internal static void SaveWindow(MainWindow window, string path)
+    internal static async Task SaveWindowAsync(MainWindow window, string path)
     {
-        window.UpdateLayout();
-        var content = (FrameworkElement)window.Content;
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),
-            (int)Math.Ceiling(content.ActualHeight), 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(content);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(path);
-        encoder.Save(stream);
+        bool wasTopmost = window.Topmost;
+        try
+        {
+            window.Topmost = true;
+            window.Activate();
+            window.UpdateLayout();
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+            await Task.Delay(200);
+            var content = (FrameworkElement)window.Content;
+            var topLeft = content.PointToScreen(new Point(0, 0));
+            var bottomRight = content.PointToScreen(new Point(content.ActualWidth, content.ActualHeight));
+            int width = (int)Math.Round(bottomRight.X - topLeft.X);
+            int height = (int)Math.Round(bottomRight.Y - topLeft.Y);
+            using var bitmap = new System.Drawing.Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+                graphics.CopyFromScreen((int)Math.Round(topLeft.X), (int)Math.Round(topLeft.Y), 0, 0,
+                    bitmap.Size, System.Drawing.CopyPixelOperation.SourceCopy);
+            bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+        }
+        finally { window.Topmost = wasTopmost; }
     }
 }

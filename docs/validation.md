@@ -73,6 +73,10 @@ profile is not modified, and no USB device or audio input is opened.
 The screenshots include `dashboard-default.png`, `dashboard-demo.png`,
 `calibration-first-run.png`, `calibration.png`, `settings.png`, and
 `calibration-compact.png`. README screenshots are copied from this verification.
+Captures read the actual window's client area from the Windows screen after
+bringing the window to the front and allowing a frame to present. Images use an
+opaque RGB format so the dark window background is preserved on GitHub. An
+unlocked graphical session is required; keep other windows clear during capture.
 Check the native Restore defaults confirmation interactively: **No** must preserve
 the current edits; **Yes** must save and apply the bundled tested-bike reference.
 

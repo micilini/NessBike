@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NessBike.Core\NessBike.Core.csproj" />
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
     <Resource Include="Assets\nessbike.ico" />
     <Resource Include="Assets\nessbike-icon.png" />
     <EmbeddedResource Include="Assets\default-calibration.json" LogicalName="NessBike.DefaultCalibration.json" />
