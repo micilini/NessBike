@@ -74,17 +74,4 @@ public static class CalibrationStore
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    public static async Task<string> SaveWorkoutAsync(StoredBikeCalibration calibration,
-        TelemetrySnapshot snapshot, DateTimeOffset? startedAt)
-    {
-        string folder = Path.Combine(Root, "sessions");
-        Directory.CreateDirectory(folder);
-        string path = Path.Combine(folder, DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffZ") + "-" + Guid.NewGuid().ToString("N")[..8] + ".json");
-        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new
-        {
-            StartedAtUtc = startedAt, SavedAtUtc = DateTimeOffset.UtcNow,
-            Source = "USB_SERIAL", Calibration = calibration, Telemetry = snapshot
-        }, new JsonSerializerOptions { WriteIndented = true }));
-        return path;
-    }
 }

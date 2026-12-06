@@ -32,6 +32,7 @@ public partial class App : Application
 
         base.OnStartup(e);
         if (await TryRunInventoryAsync(e.Args)) return;
+        if (await TryRunClosingChecksAsync(e.Args)) return;
         if (e.Args.Length == 2 && e.Args[0] == "--verify-onboarding")
         {
             try { await OnboardingVerification.RunAsync(e.Args[1]); Shutdown(0); }

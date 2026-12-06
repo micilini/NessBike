@@ -43,8 +43,12 @@ public partial class App
         StoredBikeCalibration? calibration = null;
         string? calibrationError = null;
         bool showCalibrationTip = false;
+        string recoveryMessage = "";
         if (normalStartup)
         {
+            try { recoveryMessage = (await new WorkoutStore().RecoverAsync()).Message; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { recoveryMessage = "Interrupted workout files could not be accessed. They have been kept on this PC; check folder permissions."; }
             showCalibrationTip = !File.Exists(CalibrationStore.ProfilePath);
             try { calibration = await CalibrationStore.LoadAsync(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
@@ -54,6 +58,7 @@ public partial class App
                 calibrationError = "Your saved calibration could not be loaded. Using the default reference; open Calibration to save a valid profile.";
             }
         }
-        return new(null, new UsbSensorViewModel(new ArduinoConnection()), calibration, calibrationError, showCalibrationTip);
+        return new(null, new UsbSensorViewModel(new ArduinoConnection()), calibration, calibrationError, showCalibrationTip,
+            recoveryMessage: recoveryMessage);
     }
 }

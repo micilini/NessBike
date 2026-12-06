@@ -12,7 +12,7 @@ public partial class DashboardViewModel
     [ObservableProperty] private bool showCalibrationTip;
     private readonly Func<StoredBikeCalibration, Task> saveCalibration;
     public CalibrationViewModel Calibration { get; }
-    public bool IsPanelOpen => IsSettingsOpen || IsCalibrationOpen;
+    public bool IsPanelOpen => IsSettingsOpen || IsCalibrationOpen || IsClosing;
     public string ReferenceLabel => ride?.Calibration.IsDefault == true ? "Default reference" : "Console reference";
 
     [RelayCommand]

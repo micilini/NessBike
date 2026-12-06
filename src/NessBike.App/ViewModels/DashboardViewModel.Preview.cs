@@ -18,6 +18,7 @@ public partial class DashboardViewModel
         if (diagnostics is not null) await diagnostics.StopCommand.ExecuteAsync(null);
         if (ride is not null) await ride.FinishAsync();
         if (ride is not null && ride.State is not (WorkoutState.Ready or WorkoutState.Finished)) return;
+        if (ride is not null && ride.Read().Events > 0 && ride.SavedPath is null) return;
         await Sensor.StopAsync();
         demonstration = new DemonstrationRide();
         IsPreview = true;

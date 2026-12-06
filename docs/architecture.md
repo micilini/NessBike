@@ -16,7 +16,7 @@ not establish electrical compatibility or scale factors.
 | [NessBike.Core](../src/NessBike.Core) | Framework-independent .NET 10 models, USB protocol parsing, counter validation, calibration, and workout calculations |
 | [NessBike.App](../src/NessBike.App) | .NET 10 WPF interface, MVVM commands, USB discovery, serial I/O, animation, and file storage |
 | [NessBike.Tests](../src/NessBike.Tests) | xUnit coverage of Core behavior without a Windows UI or physical device |
-| [NessBike.App.Tests](../src/NessBike.App.Tests) | Windows tests of profile storage, console calibration, restore confirmation decisions, and automatic USB retry scheduling |
+| [NessBike.App.Tests](../src/NessBike.App.Tests) | Windows tests of calibration, discovery, asynchronous closing, durable checkpoints, and recovery |
 | [Arduino setup](../arduino-setup/README.md) | Independent C++ sensor program, board installation, wiring, and Arduino-specific checks |
 
 Core has no dependency on WPF, NAudio, or `System.IO.Ports`. The application
@@ -108,9 +108,28 @@ Files are stored under `%LOCALAPPDATA%\NessBike`:
 |---|---|
 | `calibration.json` | Profile, signal definition, measurement metadata, and inactivity tolerance |
 | `sessions` | Completed workout JSON files with the applied profile, source, totals, timestamps, and gap status |
+| `pending-workouts` | Atomic checkpoints with a stable session ID, used for recovery after unexpected termination |
 | `usb-captures` | Raw serial messages, workout command boundaries, and connection summaries |
 | `captures` | Explicitly requested audio diagnostic recordings and reports |
 
 Raw connection logs describe acquisition; a saved workout contains its own applied
 calibration. A connection failure never fills in missed events or silently resumes
 the workout. No workout data is uploaded by the application.
+
+`UsbWorkoutRide` owns a `WorkoutJournal` for each workout. Incoming sensor samples
+schedule at most one background checkpoint per second, with no overlapping writes.
+Final save and reset await the pending write before saving or discarding the journal.
+`WorkoutStore` serializes immutable snapshots off the UI thread and atomically
+renames a temporary file. The stable session ID is shared by checkpoint and final
+filenames. Startup recovery never overwrites an existing final session, including
+when the previous process died between the final rename and checkpoint removal.
+Unrecoverable checkpoints remain on disk. Recovered sessions keep their totals and
+calibration, become `Finished`, and explicitly record `Recovered` and `HasGaps`.
+
+Window closing coalesces repeated X/Alt+F4 requests. It displays a progress overlay
+without disabling the native window or blocking the dispatcher, waits for active
+workout/calibration commands, and saves before USB cleanup. A save failure keeps the
+window open and permits retry. USB cancellation runs off the UI thread and has a
+two-second deadline. Forced process termination cannot run closing handlers; startup
+recovery preserves the last completed checkpoint instead. The OS releases process
+handles, and an abandoned single-instance mutex is accepted on the next launch.

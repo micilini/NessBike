@@ -1,10 +1,11 @@
 ﻿using System.ComponentModel;
 using System.Windows;
+using System.Windows.Threading;
 using NessBike.App.ViewModels;
 namespace NessBike.App;
 public partial class MainWindow : Window
 {
-    private bool closed;
+    private bool closing, closed;
     public MainWindow(DashboardViewModel viewModel)
     {
         InitializeComponent();
@@ -19,8 +20,18 @@ public partial class MainWindow : Window
     {
         if (closed) return;
         e.Cancel = true;
-        IsEnabled = false;
-        try { await ((DashboardViewModel)DataContext).CloseAsync(); }
-        finally { closed = true; Close(); }
+        if (closing) return;
+        closing = true;
+        var dashboard = (DashboardViewModel)DataContext;
+        dashboard.BeginClosing();
+        try
+        {
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            await dashboard.CloseAsync();
+            closed = true;
+            Close();
+        }
+        catch (Exception) { /* The closing panel displays the failure and offers a retry. */ }
+        finally { closing = false; }
     }
 }

@@ -96,6 +96,8 @@
                 </StackPanel>
             </StackPanel>
         </Border>
+        <views:RecoveryBanner MaxWidth="580" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="16,84,16,0"
+                              Visibility="{Binding HasRecoveryMessage, Converter={StaticResource BoolVisibility}}"/>
         <Grid x:Name="SettingsOverlay" Visibility="{Binding IsSettingsOpen, Converter={StaticResource BoolVisibility}}" KeyboardNavigation.TabNavigation="Cycle">
             <Button Command="{Binding CloseSettingsCommand}" Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     Background="#B8000000" BorderThickness="0"
@@ -151,5 +153,6 @@
                 </Grid>
             </Border>
         </Grid>
+        <views:ClosingPanel x:Name="ClosingOverlay" Visibility="{Binding IsClosing, Converter={StaticResource BoolVisibility}}"/>
     </Grid>
 </Window>

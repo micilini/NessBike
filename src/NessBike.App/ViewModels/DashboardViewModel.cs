@@ -45,7 +45,7 @@ public partial class DashboardViewModel : ObservableObject
 
     public DashboardViewModel(DiagnosticViewModel? diagnostics, UsbSensorViewModel sensor,
         StoredBikeCalibration? calibration = null, string? calibrationError = null, bool showCalibrationTip = false,
-        Func<StoredBikeCalibration, Task>? saveCalibration = null)
+        Func<StoredBikeCalibration, Task>? saveCalibration = null, string recoveryMessage = "")
     {
         this.diagnostics = diagnostics;
         Sensor = sensor;
@@ -54,6 +54,7 @@ public partial class DashboardViewModel : ObservableObject
         this.saveCalibration = saveCalibration ?? CalibrationStore.SaveAsync;
         Calibration = new(calibration ?? CalibrationStore.CreateDefault(), ApplyCalibrationAsync);
         ShowCalibrationTip = showCalibrationTip;
+        RecoveryMessage = recoveryMessage;
         timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         timer.Tick += (_, _) => { if (IsPreview) RefreshPreview(); else RefreshBike(); };
         timer.Start();
@@ -131,11 +132,4 @@ public partial class DashboardViewModel : ObservableObject
         ResetCommand.NotifyCanExecuteChanged();
     }
 
-    public async Task CloseAsync()
-    {
-        timer.Stop();
-        if (ride is not null) await ride.CloseAsync();
-        await Sensor.CloseAsync();
-        if (diagnostics is not null) await diagnostics.CloseAsync();
-    }
 }

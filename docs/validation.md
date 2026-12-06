@@ -39,6 +39,12 @@ hot-plug discovery, non-overlapping attempts, and bounded shutdown for a stalled
 USB driver. These tests use isolated files and injected discovery operations;
 they do not open a serial device or microphone.
 
+Storage and closing regressions also cover atomic checkpoint replacement, recovery
+of totals and the original profile, preservation of unreadable files, idempotent
+recovery when a final file already exists, removal on reset, retry after a failed
+final save, pending calibration writes, shared close operations, and synchronous
+driver cleanup running in the background.
+
 ## Windows software check
 
 After building on Windows, run:
@@ -99,6 +105,35 @@ Verify on Windows:
 
 Diagnostic command-line modes use the same mutex. Close the running application
 before starting a diagnostic check; a rejected second process produces no report.
+
+## Responsive closing and forced termination
+
+With no NessBike instance running, use an unlocked graphical Windows session:
+
+```powershell
+.\scripts\Verify-Shutdown.ps1 -Executable .\src\NessBike.App\bin\Release\net10.0-windows\NessBike.exe
+```
+
+The same script accepts the published portable executable. It runs the real WPF
+window, closes it using both `Window.Close()` and an actual Alt+F4 key sequence,
+and verifies dispatcher responsiveness, visible closing progress, repeated close
+requests sharing one cleanup, and the two-second deadline for a synchronously
+blocked driver. Screenshots come from the visible Windows client area.
+
+Next it launches isolated checkpoint fixtures and forcibly terminates only those
+owned subprocesses, first with `Stop-Process -Force`, then with `taskkill /F`.
+An observer keeps the named mutex alive across each termination to exercise the
+abandoned-owner path. Reopening must recover the last durable totals and calibration,
+show the recovery notice, and avoid duplicate final files. The script requires
+actual success reports; a second process rejected by the mutex cannot pass silently.
+
+All workout files are inside a new temporary output directory. No real serial or
+audio device is opened, and the user's calibration or workouts are not modified.
+Outputs include `shutdown-verification.json`, `closing/closing-verification.json`,
+and separate `recovery-verification.json` reports for both termination methods.
+Task Manager's forced termination cannot run application cleanup either; the
+external termination checks validate the same recovery path. They do not claim
+that unsaved activity after the last completed checkpoint can be recovered.
 
 ## Real USB check
 

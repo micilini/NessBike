@@ -43,6 +43,8 @@ An Arduino adapter reads the bike's contact closures and sends them over USB. Ne
 - **Automatic pause:** inactivity pauses the workout clock; new motion resumes it without adding the stopped interval.
 - **Workout controls:** pause, resume, reset, and finish your automatically started workout.
 - **Local workout files:** saved sessions include the applied profile, totals, timestamps, and any acquisition gaps.
+- **Responsive closing:** the X button and Alt+F4 show saving and USB cleanup progress; repeated requests share one operation, and a stalled USB driver has a two-second shutdown deadline.
+- **Interrupted workout recovery:** automatic checkpoints preserve the last successful save if Windows forcibly terminates the process. Reopening restores the interrupted workout to saved sessions.
 - **Clear source separation:** demonstration mode is explicitly labeled as simulation and stays separate from real bike data.
 - **Independent Arduino setup:** the sensor program, installation scripts, assembly instructions, and wiring images live in [arduino-setup](arduino-setup/README.md).
 - **Offline operation:** workout processing and storage run locally, with no account or cloud service required.
@@ -63,6 +65,12 @@ An Arduino adapter reads the bike's contact closures and sends them over USB. Ne
 </p>
 
 These are screen captures of the actual application window running on Windows, saved as opaque PNG files. The dashboard initializes with the included reference; demonstration mode is labeled **SIMULATION**. Settings contains workout and demo controls; calibration has its own panel.
+
+| Closing progress | Recovery after forced termination |
+|---|---|
+| ![Real NessBike window showing USB cleanup progress](images/screen_closing.png) | ![Real NessBike window reporting an interrupted workout recovered on startup](images/screen_recovery.png) |
+
+The closing and recovery captures exercise the actual interface with isolated software fixtures, including a deliberately stalled USB cleanup. They do not require a connected Arduino.
 
 ## Compatible Bikes
 
@@ -139,6 +147,14 @@ That same button changes to **Use my bike** during the demo. Select it to stop t
 
 Updating NessBike does not require reinstalling the Arduino program. Replace the Windows executable; your saved calibration and workouts stay in your Windows user profile.
 
+## Closing and Recovery
+
+Use the window's **X** or **Alt+F4** to save the active workout and close. NessBike displays **Closing NessBike** while saving and releasing USB; the window continues responding. Repeated close requests wait for the same operation. USB cleanup runs in the background and waits at most two seconds for a stalled driver after saving. If the final workout save fails, the app stays open with an explanation and **Retry closing**, so you can restore disk space or folder access before trying again.
+
+During a workout, NessBike writes recovery checkpoints approximately once per second as sensor readings arrive. Each write replaces the previous checkpoint atomically and retains the session's original calibration. On the next launch after an unexpected termination, the last successfully completed checkpoint is saved as an interrupted workout, with `Recovered: true` and an acquisition gap. A notice offers **Open saved workouts**. Recovery does not resume an interrupted workout or invent missing pulses.
+
+**End task**, `Stop-Process -Force`, and `taskkill /F` can terminate a process without running its closing code. Recovery protects the last completed checkpoint; activity since that checkpoint can be lost, especially if storage is slow or unavailable. A successful normal close saves the final totals. Reset intentionally discards that workout's recovery checkpoint. Existing completed workouts and calibration files are preserved.
+
 ## Calibrating Your Bike
 
 Select **Calibrate** next to the settings gear. The panel includes a pulse counter for your sensor run, a calculator, and editable reference factors.
@@ -171,6 +187,7 @@ Data stays under `%LOCALAPPDATA%\NessBike`:
 |---|---|
 | `calibration.json` | Automatically created reference profile, or your saved custom calibration |
 | `sessions/` | Saved workout results with the profile used for each session |
+| `pending-workouts/` | Atomic recovery checkpoints for workouts that have not finished saving |
 | `usb-captures/` | Serial messages, connection information, and command boundaries |
 
 A missing calibration factor stays unavailable. Distances and estimated calories grow only from accepted sensor events; display animation does not add workout data.

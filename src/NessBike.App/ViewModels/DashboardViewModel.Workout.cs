@@ -23,7 +23,7 @@ public partial class DashboardViewModel
         DistanceText = snapshot.DistanceKm?.ToString("0.000", DisplayCulture) ?? "—";
         CaloriesText = snapshot.EstimatedKilocalories?.ToString("0.00", DisplayCulture) ?? "—";
         ElapsedText = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss", DisplayCulture);
-        StatusText = ride.Error ?? snapshot.State switch
+        StatusText = ride.Error ?? ride.AutomaticSaveError ?? snapshot.State switch
         {
             WorkoutState.Ready => Sensor.IsConnected ? "Waiting for pedaling" : Sensor.StatusText,
             WorkoutState.WaitingForMotion => "Waiting for pedaling",

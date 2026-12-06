@@ -90,6 +90,35 @@ public sealed class UsbDiscoveryTests
         finally { pending.TrySetResult(); }
     }
 
+    [Fact]
+    public async Task SynchronousDriverCleanupRunsInTheBackgroundAndRepeatedCloseRequestsShareIt()
+    {
+        using var release = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0, caller = Environment.CurrentManagedThreadId;
+        var model = new UsbSensorViewModel(new ArduinoConnection(), () => [], (_, _) => Task.CompletedTask,
+            TimeProvider.System, () =>
+            {
+                Interlocked.Increment(ref calls);
+                entered.TrySetResult(Environment.CurrentManagedThreadId);
+                release.Wait();
+                return Task.CompletedTask;
+            });
+        try
+        {
+            Task closing = model.CloseAsync();
+            Assert.Same(closing, model.CloseAsync());
+            Assert.NotEqual(caller, await entered.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.False(closing.IsCompleted);
+            Assert.Equal(1, calls);
+            release.Set();
+            await closing.WaitAsync(TimeSpan.FromSeconds(5));
+            await model.StartAsync();
+            Assert.Equal(1, calls);
+        }
+        finally { release.Set(); await model.CloseAsync(); }
+    }
+
     private sealed class DiscoveryClock : TimeProvider
     {
         private long milliseconds;

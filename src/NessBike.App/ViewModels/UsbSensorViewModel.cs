@@ -17,6 +17,8 @@ public partial class UsbSensorViewModel : ObservableObject
     private readonly Func<Task> disconnect;
     private readonly TimeProvider clock;
     private bool automatic, discovering, closed;
+    private Task? closingTask;
+    private Task? disconnectingTask;
     private double nextDiscovery;
     private long offset, previousPulses;
     private double lastMovement = double.NegativeInfinity;
@@ -51,6 +53,7 @@ public partial class UsbSensorViewModel : ObservableObject
 
     internal async Task PollAsync()
     {
+        if (closed) return;
         Refresh();
         if (!automatic || IsConnected || IsConnecting || discovering || Now < nextDiscovery) return;
         await DiscoverAsync();
@@ -81,7 +84,7 @@ public partial class UsbSensorViewModel : ObservableObject
             offset = previousPulses = PulseCount = 0;
             lastMovement = double.NegativeInfinity;
             await connect(candidates, evidenceRoot);
-            Refresh();
+            if (!closed) Refresh();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException or ArgumentException)
         { StatusText = "Could not detect the bike. Check USB and try again."; }
@@ -126,27 +129,44 @@ public partial class UsbSensorViewModel : ObservableObject
     {
         automatic = false;
         timer.Stop();
-        await disconnect();
+        await DisconnectInBackgroundAsync();
         Refresh();
         StatusText = "Reading stopped";
     }
 
-    public async Task CloseAsync()
+    /// <summary>Stops discovery immediately while retaining the final queued samples for workout saving.</summary>
+    public void BeginClosing()
     {
-        if (closed) return;
         closed = true;
-        try { await StopAsync().WaitAsync(TimeSpan.FromSeconds(5)); }
+        automatic = false;
+        timer.Stop();
+    }
+
+    /// <summary>Coalesces close requests and keeps even synchronous USB cancellation off the UI thread.</summary>
+    public Task CloseAsync() => closingTask ??= CloseCoreAsync();
+
+    private async Task CloseCoreAsync()
+    {
+        BeginClosing();
+        try { await DisconnectInBackgroundAsync().WaitAsync(TimeSpan.FromSeconds(2)); }
         catch (TimeoutException)
         {
-            // A stalled USB driver must not keep the window and single-instance mutex alive indefinitely.
-            IsConnected = false;
             StatusText = "USB shutdown timed out.";
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or OperationCanceledException)
+        { StatusText = "USB reading stopped."; }
+        finally { IsConnected = IsConnecting = false; }
+    }
+
+    private Task DisconnectInBackgroundAsync()
+    {
+        if (disconnectingTask is null || disconnectingTask.IsCompleted) disconnectingTask = Task.Run(disconnect);
+        return disconnectingTask;
     }
 
     public void SuspendSampleDelivery() => sampleDeliveryPaused = true;
     public void ResumeSampleDelivery() { sampleDeliveryPaused = false; Refresh(); }
     public ArduinoFrameBatch TakePendingSamples() => connection.DrainSamples();
-    public Task<ArduinoReading> GetFreshBaselineAsync() => connection.GetFreshBaselineAsync();
+    public Task<ArduinoReading> GetFreshBaselineAsync(CancellationToken cancellationToken = default) => connection.GetFreshBaselineAsync(cancellationToken);
     public void RecordWorkoutAction(string action, double now) => connection.RecordWorkoutAction(action, now);
 }

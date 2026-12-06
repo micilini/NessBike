@@ -1,0 +1,21 @@
+<UserControl x:Class="NessBike.App.Views.ClosingPanel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="#DE10171E" KeyboardNavigation.TabNavigation="Cycle" Focusable="True" IsVisibleChanged="FocusWhenVisible">
+    <Border MaxWidth="440" Margin="24" Padding="28" CornerRadius="18" Background="#18222C"
+            BorderBrush="#344450" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel>
+            <TextBlock Text="Closing NessBike" FontSize="24" FontWeight="SemiBold"/>
+            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,22,0,18" Foreground="{StaticResource PanelAccent}">
+                <ProgressBar.Style><Style TargetType="ProgressBar"><Style.Triggers>
+                    <DataTrigger Binding="{Binding HasClosingError}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </Style.Triggers></Style></ProgressBar.Style>
+            </ProgressBar>
+            <TextBlock Text="{Binding ClosingStatus}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+            <TextBlock Text="{Binding ClosingError}" TextWrapping="Wrap" Foreground="#E1B48F" Margin="0,12,0,0"
+                       Visibility="{Binding HasClosingError, Converter={StaticResource BoolVisibility}}"/>
+            <Button Content="Retry closing" Style="{StaticResource PrimaryPanelButton}" Margin="0,20,0,0" Click="RetryClosing"
+                    Visibility="{Binding HasClosingError, Converter={StaticResource BoolVisibility}}"/>
+        </StackPanel>
+    </Border>
+</UserControl>

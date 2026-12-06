@@ -13,12 +13,12 @@ public sealed partial class ArduinoConnection
     private bool sampleGap;
 
     /// <summary>Gets a counter boundary after a fresh PONG and its next SAMPLE; no firmware reset is needed.</summary>
-    public Task<ArduinoReading> GetFreshBaselineAsync()
+    public Task<ArduinoReading> GetFreshBaselineAsync(CancellationToken cancellationToken = default)
     {
         if (!Latest.IsConnected) throw new InvalidOperationException("Connect the bike before starting.");
         var request = new BaselineRequest();
         baselineRequests.Enqueue(request);
-        return request.Completion.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        return request.Completion.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
     }
 
     public ArduinoFrameBatch DrainSamples()
