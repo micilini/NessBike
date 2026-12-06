@@ -135,6 +135,7 @@ Run `NessBike.exe` from that folder. The .NET runtime and default calibration ar
 7. Use **Reset workout** for a new session; it waits for the next pedal movement automatically. In **Settings**, choose **Finish and save workout** to keep the result. Closing an active workout also saves it.
 
 To explore the interface without hardware, open **Settings -> View demo**. The dashboard displays **SIMULATION** while using artificial values.
+That same button changes to **Use my bike** during the demo. Select it to stop the simulation and restart automatic USB discovery; it then returns to **View demo**.
 
 Updating NessBike does not require reinstalling the Arduino program. Replace the Windows executable; your saved calibration and workouts stay in your Windows user profile.
 

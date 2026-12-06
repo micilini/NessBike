@@ -16,7 +16,7 @@ public partial class DashboardViewModel : ObservableObject
     private readonly DispatcherTimer timer;
     private DemonstrationRide? demonstration;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsPanelOpen))] private bool isSettingsOpen;
-    [ObservableProperty] private bool isPreview;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DemoButtonText))] private bool isPreview;
     [ObservableProperty] private double? speedKmh;
     [ObservableProperty] private double? distanceValue;
     [ObservableProperty] private double? caloriesValue;

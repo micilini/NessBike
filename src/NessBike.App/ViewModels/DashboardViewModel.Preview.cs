@@ -6,6 +6,11 @@ namespace NessBike.App.ViewModels;
 
 public partial class DashboardViewModel
 {
+    public string DemoButtonText => IsPreview ? "Use my bike" : "View demo";
+
+    [RelayCommand]
+    private Task ToggleDemoAsync() => IsPreview ? LeavePreviewAsync(true) : ShowPreviewAsync();
+
     [RelayCommand]
     private async Task ShowPreviewAsync()
     {
@@ -21,9 +26,6 @@ public partial class DashboardViewModel
         timer.Start();
         RefreshPreview();
     }
-
-    [RelayCommand]
-    private Task UseBikeAsync() => LeavePreviewAsync(true);
 
     public async Task LeavePreviewAsync(bool startDetection)
     {

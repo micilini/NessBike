@@ -19,7 +19,8 @@ public static class OnboardingVerification
         bool firstRun = !File.Exists(profilePath);
         if (!firstRun) throw new InvalidOperationException("Use a fresh output directory for first-run verification.");
         var profile = await CalibrationStore.LoadAsync(profilePath);
-        var dashboard = new DashboardViewModel(null, new UsbSensorViewModel(new ArduinoConnection()), profile,
+        var sensor = new UsbSensorViewModel(new ArduinoConnection(), () => [], (_, _) => Task.CompletedTask, TimeProvider.System);
+        var dashboard = new DashboardViewModel(null, sensor, profile,
             showCalibrationTip: firstRun, saveCalibration: value => CalibrationStore.SaveAsync(value, profilePath));
         var window = new MainWindow(dashboard);
         window.Show();
@@ -46,11 +47,7 @@ public static class OnboardingVerification
             await VerifyProfileSaveAsync(dashboard, profilePath);
             if (dashboard.IsCalibrationOpen || !dashboard.HasCalibration)
                 throw new InvalidOperationException("The new profile was not applied to the dashboard.");
-            await dashboard.ShowPreviewCommand.ExecuteAsync(null);
-            await Task.Delay(1800);
-            if (dashboard.SpeedKmh is not > 0) throw new InvalidOperationException("Dashboard demonstration did not start.");
-            SoftwareVerification.SaveWindow(window, Path.Combine(output, "dashboard-demo.png"));
-            await dashboard.LeavePreviewAsync(startDetection: false);
+            await VerifyDemoToggleAsync(window, dashboard, output);
             window.Width = 700;
             window.Height = 540;
             dashboard.OpenCalibrationCommand.Execute(null);
@@ -70,10 +67,31 @@ public static class OnboardingVerification
                 Status = "PASS_ONBOARDING", DefaultCreated = true, DefaultMetricsAvailable = true,
                 FirstRunTip = true, ReturningUserTip = false, AudioDiagnosticsRemoved = true,
                 ConsoleCalculator = true, SavedAndApplied = true, CustomProfilePreserved = true,
-                CompactCalibrationActionsVisible = true, HardwareOpened = false, Utc = DateTime.UtcNow
+                CompactCalibrationActionsVisible = true, DemoButtonToggles = true, HardwareOpened = false, Utc = DateTime.UtcNow
             }, new JsonSerializerOptions { WriteIndented = true }));
         }
         finally { await dashboard.CloseAsync(); }
+    }
+
+    private static async Task VerifyDemoToggleAsync(MainWindow window, DashboardViewModel dashboard, string output)
+    {
+        await dashboard.ToggleDemoCommand.ExecuteAsync(null);
+        await Task.Delay(1800);
+        if (!dashboard.IsPreview || dashboard.SpeedKmh is not > 0)
+            throw new InvalidOperationException("The demo toggle did not start the demonstration.");
+        SoftwareVerification.SaveWindow(window, Path.Combine(output, "dashboard-demo.png"));
+        dashboard.ToggleSettingsCommand.Execute(null);
+        await Task.Delay(100);
+        var button = Descendants(window.SettingsOverlay).OfType<Button>()
+            .Single(candidate => System.Windows.Automation.AutomationProperties.GetAutomationId(candidate) == "DemoModeToggle");
+        if (button.Content?.ToString() != "Use my bike")
+            throw new InvalidOperationException("The single demo button did not offer the bike action.");
+        SoftwareVerification.SaveWindow(window, Path.Combine(output, "settings-demo.png"));
+        await dashboard.ToggleDemoCommand.ExecuteAsync(null);
+        await Task.Delay(100);
+        if (dashboard.IsPreview || button.Content?.ToString() != "View demo")
+            throw new InvalidOperationException("The same button did not return to bike mode and update its label.");
+        dashboard.ClosePanelsCommand.Execute(null);
     }
 
     private static async Task CaptureReferenceFactorsAsync(MainWindow window, string output)

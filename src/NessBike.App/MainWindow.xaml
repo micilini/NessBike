@@ -125,9 +125,8 @@
                             <Border CornerRadius="12" Background="#22323B" Padding="16" Margin="0,0,0,18"><StackPanel>
                                 <TextBlock Text="Explore the dashboard" FontWeight="SemiBold" FontSize="15"/>
                                 <TextBlock Text="Try the speedometer with simulated data." TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource PanelMuted}" Margin="0,6,0,12"/>
-                                <Button Content="View demo" Command="{Binding ShowPreviewCommand}" Style="{StaticResource PanelButton}"/>
-                                <Button Content="Use my bike" Command="{Binding UseBikeCommand}" Style="{StaticResource PanelButton}" Margin="0,8,0,0"
-                                        Visibility="{Binding IsPreview, Converter={StaticResource BoolVisibility}}"/>
+                                <Button Content="{Binding DemoButtonText}" Command="{Binding ToggleDemoCommand}" Style="{StaticResource PanelButton}"
+                                        AutomationProperties.AutomationId="DemoModeToggle"/>
                             </StackPanel></Border>
                         </StackPanel>
                     </ScrollViewer>
