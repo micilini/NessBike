@@ -118,7 +118,7 @@ dotnet run --project src/NessBike.App -c Release
 To create the self-contained, single-file Windows x64 portable build with ReadyToRun:
 
 ```powershell
-dotnet publish src/NessBike.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=true -p:PublishTrimmed=false -o dist/win-x64
+dotnet publish src/NessBike.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=true -p:PublishTrimmed=false -p:NuGetLockFilePath=obj/packages.portable.lock.json -o dist/win-x64
 Copy-Item LICENSE dist/win-x64/LICENSE
 ```
 
