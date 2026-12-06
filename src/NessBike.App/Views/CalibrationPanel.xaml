@@ -21,7 +21,7 @@
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
+        <StackPanel Margin="0,0,16,0">
         <Border Background="#22323B" CornerRadius="12" Padding="16" Margin="0,0,0,16">
             <StackPanel>
                 <TextBlock Text="{Binding ReferenceLabel}" Foreground="{StaticResource PanelAccent}" FontWeight="SemiBold"/>
@@ -69,7 +69,7 @@
                 <Button Content="Calculate factors" Command="{Binding CalculateFactorsCommand}" Style="{StaticResource PanelButton}"/>
                 <TextBlock Text="{Binding CalculationText}" TextWrapping="Wrap" Foreground="{StaticResource PanelAccent}" FontSize="12" Margin="0,8,0,12"/>
                 <Expander Header="Reference factors" IsExpanded="False" Margin="0,8,0,14">
-                    <StackPanel Margin="0,12,0,0">
+                    <StackPanel Margin="14,14,14,0">
                         <TextBlock Text="Profile name" Style="{StaticResource FieldLabel}"/>
                         <TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Calibration profile name"/>
                         <Grid>
@@ -94,7 +94,7 @@
                         </Grid>
                         <CheckBox Content="Pulse-to-pedal count was verified on the reference bike" IsChecked="{Binding CrankMotionConfirmed}" FontSize="11" Margin="0,4,0,12"/>
                         <TextBlock Text="Blank distance or calorie factors leave that metric unavailable. Calories remain console estimates; the sensor does not measure power or personal energy expenditure."
-                                   TextWrapping="Wrap" Style="{StaticResource FieldLabel}"/>
+                                   TextWrapping="Wrap" Style="{StaticResource FieldLabel}" Margin="0,4,0,20"/>
                     </StackPanel>
                 </Expander>
             </StackPanel>

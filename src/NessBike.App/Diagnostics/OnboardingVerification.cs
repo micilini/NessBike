@@ -42,6 +42,7 @@ public static class OnboardingVerification
             if (!dashboard.IsCalibrationOpen || dashboard.IsSettingsOpen || dashboard.ShowCalibrationTip)
                 throw new InvalidOperationException("Calibration and Settings overlays are not mutually exclusive.");
             SoftwareVerification.SaveWindow(window, Path.Combine(output, "calibration.png"));
+            await CaptureReferenceFactorsAsync(window, output);
             await VerifyProfileSaveAsync(dashboard, profilePath);
             if (dashboard.IsCalibrationOpen || !dashboard.HasCalibration)
                 throw new InvalidOperationException("The new profile was not applied to the dashboard.");
@@ -73,6 +74,20 @@ public static class OnboardingVerification
             }, new JsonSerializerOptions { WriteIndented = true }));
         }
         finally { await dashboard.CloseAsync(); }
+    }
+
+    private static async Task CaptureReferenceFactorsAsync(MainWindow window, string output)
+    {
+        var factors = Descendants(window.CalibrationOverlay).OfType<Expander>()
+            .Single(expander => expander.Header?.ToString() == "Reference factors");
+        var scroll = Descendants(window.CalibrationOverlay).OfType<ScrollViewer>().First();
+        factors.IsExpanded = true;
+        window.UpdateLayout();
+        scroll.ScrollToEnd();
+        await Task.Delay(500);
+        SoftwareVerification.SaveWindow(window, Path.Combine(output, "calibration-factors.png"));
+        factors.IsExpanded = false;
+        scroll.ScrollToTop();
     }
 
     private static async Task VerifyProfileSaveAsync(DashboardViewModel dashboard, string path)
