@@ -10,6 +10,12 @@
   Turn your exercise bike into a connected workout dashboard :)
 </p>
 
+<p align="center">
+  <a href="https://github.com/micilini/NessBike/releases/download/1.0.0/NessBike-1.0.0-Win-x64-Portable.zip">
+    <img src="images/buttonDownload.png" width="300" alt="Download NessBike 1.0.0 for Windows x64 (portable ZIP)" />
+  </a>
+</p>
+
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square&logo=windows)](https://www.microsoft.com/windows)
 [![WPF](https://img.shields.io/badge/UI-WPF-68217A?style=flat-square)](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/)

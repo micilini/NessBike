@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="150" viewBox="0 0 440 150" role="img" aria-labelledby="title description">
+  <title id="title">Download NessBike for Windows x64</title>
+  <desc id="description">Download the portable ZIP. A pale blue wheel and red download icon appear beside white text on a black button.</desc>
+  <defs>
+    <path id="spoke" d="M108 74 96 45 Q108 40 120 45Z" />
+  </defs>
+  <rect x="52" y="24" width="350" height="102" rx="14" fill="#000000" />
+  <circle cx="108" cy="75" r="33" fill="#B6C7DD" stroke="#8DA3BA" stroke-width="3" />
+  <g fill="#CDD9E8">
+    <use href="#spoke" />
+    <use href="#spoke" transform="rotate(60 108 74)" />
+    <use href="#spoke" transform="rotate(120 108 74)" />
+    <use href="#spoke" transform="rotate(180 108 74)" />
+    <use href="#spoke" transform="rotate(240 108 74)" />
+    <use href="#spoke" transform="rotate(300 108 74)" />
+  </g>
+  <circle cx="108" cy="75" r="12" fill="#E24747" stroke="#FFFFFF" stroke-width="2" />
+  <path d="M108 68v10m-4-4 4 4 4-4m-8 8h8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <g fill="#FFFFFF">
+    <text x="154" y="66" font-family="'Segoe UI', Arial, sans-serif" font-size="20">Download NessBike</text>
+    <text x="154" y="95" font-family="'Arial Rounded MT Bold', 'Segoe UI', Arial, sans-serif" font-size="24" font-weight="900">Windows x64 ZIP</text>
+  </g>
+</svg>
